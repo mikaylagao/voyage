@@ -104,6 +104,57 @@ function circleD(t){
 function cyl(rl,hl){
   return svgOpen(220,200)+`<path d="M40 40 L40 160 A70 18 0 0 0 180 160 L180 40" class="f-shape"/><ellipse cx="110" cy="40" rx="70" ry="18" class="f-shape2"/><line x1="110" y1="40" x2="180" y2="40" class="f-dash2"/>`+lbl(145,34,rl)+lbl(188,105,hl,'start')+'</svg>';
 }
+/* 位值積木：百（百格板）、十（十條）、一（小方塊），下方附圖例 */
+function blocks(h,t,o){
+  const c=7,F=10*c,G=6,SEC=18;let x=4,s='',H=0;
+  const grid=(x0,y0,w,hh,cls)=>{let g=`<rect x="${x0}" y="${y0}" width="${w*c}" height="${hh*c}" class="${cls}"/>`;
+    for(let i=1;i<w;i++)g+=`<line x1="${x0+i*c}" y1="${y0}" x2="${x0+i*c}" y2="${y0+hh*c}" class="f-gl"/>`;
+    for(let j=1;j<hh;j++)g+=`<line x1="${x0}" y1="${y0+j*c}" x2="${x0+w*c}" y2="${y0+j*c}" class="f-gl"/>`;return g};
+  if(h){const cols=h<=3?h:(h===4?2:3);for(let i=0;i<h;i++){s+=grid(x+(i%cols)*(F+G),4+Math.floor(i/cols)*(F+G),10,10,'f-b100')}
+    x+=cols*(F+G)-G+SEC;H=Math.max(H,Math.ceil(h/cols)*(F+G))}
+  if(t){for(let i=0;i<t;i++)s+=grid(x+i*(c+4),4,1,10,'f-b10');x+=t*(c+4)-4+SEC;H=Math.max(H,F+G)}
+  if(o){const cols=o<=3?o:3;for(let i=0;i<o;i++)s+=`<rect x="${x+(i%cols)*(c+5)}" y="${4+Math.floor(i/cols)*(c+5)}" width="${c}" height="${c}" class="f-b1"/>`;x+=cols*(c+5)-5+SEC;H=Math.max(H,Math.ceil(o/cols)*(c+5))}
+  const W=Math.max(x-SEC+4,250),ly=H+16;
+  let L=grid(4,ly,4,4,'f-b100')+`<text x="${4+4*c+6}" y="${ly+22}" class="f-lbl">＝100</text>`;
+  L+=grid(104,ly,1,4,'f-b10')+`<text x="${104+c+6}" y="${ly+22}" class="f-lbl">＝10</text>`;
+  L+=`<rect x="180" y="${ly+10}" width="${c}" height="${c}" class="f-b1"/><text x="${180+c+6}" y="${ly+22}" class="f-lbl">＝1</text>`;
+  return `<svg class="fig wide" viewBox="0 0 ${W} ${ly+34}" role="img" aria-hidden="true">${s}${L}</svg>`;
+}
+/* 定位板：每一位用圓點表示個數 */
+function chart(names,digits){
+  const cw=70,W=names.length*cw;let s=`<rect x="1" y="1" width="${W}" height="104" rx="8" class="f-chart"/>`;
+  names.forEach((n,i)=>{const x=1+i*cw;if(i)s+=`<line x1="${x}" y1="1" x2="${x}" y2="105" class="f-line2"/>`;
+    s+=`<text x="${x+cw/2}" y="22" text-anchor="middle" class="f-lbl">${n}</text>`;
+    for(let k=0;k<digits[i];k++)s+=`<circle cx="${x+17+(k%3)*18}" cy="${44+Math.floor(k/3)*20}" r="7" class="f-dotc"/>`});
+  s+=`<line x1="1" y1="30" x2="${W+1}" y2="30" class="f-line2"/>`;
+  return `<svg class="fig wide" viewBox="0 0 ${W+2} 107" role="img" aria-hidden="true">${s}</svg>`;
+}
+/* 錢：100 元紙鈔、50／10／1 元硬幣 */
+/* 錢：1000／100 元紙鈔、50／10／1 元硬幣（太多就換行） */
+function money(h,f,t,o,th){
+  th=th||0;let s='',y=4,W=200;
+  const bill=(n,val,cls)=>{for(let i=0;i<n;i++)s+=`<g transform="translate(${4+(i%5)*64},${y+Math.floor(i/5)*40})"><rect width="58" height="32" rx="5" class="${cls}"/><text x="29" y="22" text-anchor="middle" class="f-mtxt s2">${val}</text></g>`;if(n){W=Math.max(W,4+Math.min(n,5)*64);y+=40*Math.ceil(n/5)+8}};
+  bill(th,1000,'f-b1000');bill(h,100,'f-bill');
+  let x=4;
+  if(f){s+=`<circle cx="${x+19}" cy="${y+19}" r="19" class="f-c50"/><text x="${x+19}" y="${y+25}" text-anchor="middle" class="f-mtxt">50</text>`;x+=46}
+  for(let i=0;i<t;i++){if(x>4+6*36){y+=40;x=4}s+=`<circle cx="${x+16}" cy="${y+18}" r="16" class="f-c10"/><text x="${x+16}" y="${y+23}" text-anchor="middle" class="f-mtxt s">10</text>`;x+=36;W=Math.max(W,x)}
+  if(f||t)y+=42;
+  for(let i=0;i<o;i++){const cx=4+12+(i%9)*28,cy=y+12+Math.floor(i/9)*28;s+=`<circle cx="${cx}" cy="${cy}" r="12" class="f-c1"/><text x="${cx}" y="${cy+4}" text-anchor="middle" class="f-mtxt s">1</text>`;W=Math.max(W,cx+14)}
+  if(o)y+=28*Math.ceil(o/9);
+  return `<svg class="fig wide" viewBox="0 0 ${W} ${y+2}" role="img" aria-hidden="true">${s}</svg>`;
+}
+/* 位值題的圖：積木、錢、定位板 輪流出現。d = [千,百,十,一]（千可為 0） */
+function pvFig(d,rep){
+  const [th,h,t,o]=d;const v=th*1000+h*100+t*10+o;
+  rep=rep||pick(th?['money','chart']:['blocks','money','chart']);
+  const vals=[1000,100,10,1],names=['千','百','十','個'];const use=d.map((n,i)=>[n,i]).filter(([n,i])=>th||i>0);
+  if(rep==='blocks')return {rep,fig:blocks(h,t,o),ask:'積木合起來是多少？',u:'',
+    e:`百格板 ${h} 個是 ${h*100}，十條 ${t} 條是 ${t*10}，小方塊 ${o} 個是 ${o}。`,how:['','百格板','十條','小方塊']};
+  if(rep==='money')return {rep,fig:money(h,0,t,o,th),ask:'一共是多少元？',u:'元',
+    e:use.filter(([n])=>n).map(([n,i])=>`${n} ${i<2?'張':'個'} ${vals[i]} 元是 ${n*vals[i]}`).join('，')+'。',how:['1000 元','100 元','10 元','1 元']};
+  return {rep,fig:chart(use.map(([n,i])=>names[i]),use.map(([n])=>n)),ask:'定位板上的數是多少？',u:'',
+    e:use.map(([n,i])=>`${names[i]}位有 ${n} 個圓點`).join('，')+'。',how:null};
+}
 function angleLine(x){ // 平角上的一角
   return svgOpen(260,130)+`<line x1="20" y1="100" x2="240" y2="100" class="f-line"/><line x1="130" y1="100" x2="${130+90*Math.cos(x*Math.PI/180)}" y2="${100-90*Math.sin(x*Math.PI/180)}" class="f-line"/>`+lbl(185,92,x+'°')+lbl(80,92,'?')+'</svg>';
 }
@@ -112,19 +163,19 @@ function angleLine(x){ // 平角上的一角
    二年級（短句、一句一件事、生活用語）
    ====================================================== */
 const g2={
-place(){const h=R(1,9),t=R(0,9),o=R(0,9);const v=h*100+t*10+o;
-  return {q:story(`${h} 個百、${t} 個十、${o} 個一`,'合起來是多少？'),a:N(v),e:`${h} 個百是 ${h*100}，${t} 個十是 ${t*10}，${o} 個一是 ${o}。<br>${h*100} + ${t*10} + ${o} = <b>${v}</b>`}},
+place(){const h=R(1,9),t=R(0,9),o=R(0,9);const v=h*100+t*10+o;const P=pvFig([0,h,t,o]);
+  return {q:lead('數數看')+`<div class="ask">${P.ask}</div>`,fig:P.fig,a:N(v,P.u),e:`${P.e}<br>${h*100} + ${t*10} + ${o} = <b>${v}</b>${t===0||o===0?'<br>（沒有的那一位就寫 0）':''}`}},
 digit(){let n,k,d;do{n=R(101,999);k=R(0,2);d=Math.floor(n/10**k)%10}while(d===0);const name=['個','十','百'][k];
-  if(Math.random()<.5)return {q:`<div class="big">${n}</div><div class="ask">${name}位上的數字是幾？</div>`,a:N(d),e:`${n}：百位是 ${Math.floor(n/100)}，十位是 ${Math.floor(n/10)%10}，個位是 ${n%10}。<br>${name}位是 <b>${d}</b>。`};
-  return {q:`<div class="big">${n}</div><div class="ask">${name}位上的 ${d}，代表多少？</div>`,a:N(d*10**k),e:`${name}位上的 ${d}，是 ${d} 個${name==='個'?'一':name}，就是 <b>${d*10**k}</b>。`}},
+  const P=pvFig([0,Math.floor(n/100),Math.floor(n/10)%10,n%10]);const thing=P.rep==='money'?`有 ${d} ${k===2?'張':'個'} ${P.how[3-k]}`:P.rep==='blocks'?`有 ${d} ${k===1?'條':'個'}${P.how[3-k]}`:`有 ${d} 個圓點`;
+  if(Math.random()<.5)return {q:`<div class="big">${n}</div><div class="ask">${name}位上的數字是幾？</div>`,fig:P.fig,a:N(d),e:`看圖：${name}位${thing}。<br>百位是 ${Math.floor(n/100)}，十位是 ${Math.floor(n/10)%10}，個位是 ${n%10}，${name}位是 <b>${d}</b>`};
+  return {q:`<div class="big">${n}</div><div class="ask">${name}位上的 ${d}，代表多少？</div>`,fig:P.fig,a:N(d*10**k),e:`看圖：${name}位${thing}，<br>就是 ${d} 個${name==='個'?'一':name}：<b>${d*10**k}</b>`}},
 cmp(){const a=R(100,999);let b=Math.random()<.15?a:Math.random()<.6?Math.floor(a/100)*100+R(0,99):R(100,999);
   return {q:CQ(`${a} ○ ${b}`),a:CMP(a,b),e:`先比百位；百位一樣，再比十位；十位也一樣，再比個位。<br>${a} ${a>b?'＞':a<b?'＜':'＝'} ${b}`}},
 count(){const step=pick([2,5,10,100]);const start=step===100?R(1,5)*100+R(0,9)*10:R(10,900-step*5);
   const seq=[0,1,2,3,4].map(i=>start+i*step);const k=R(1,3);const v=seq[k];
   return {q:lead('數數看：□ 裡是多少？')+`<div class="big2">${seq.map((x,i)=>i===k?'□':x).join('、')}</div>`,a:N(v),e:`每次多 ${step}。<br>${seq[k-1]} + ${step} = <b>${v}</b>`}},
 money(){const h=R(1,7),f=R(0,1),t=R(0,4),o=R(0,9);const v=h*100+f*50+t*10+o;
-  const items=[`${h} 張 100 元`].concat(f?['1 個 50 元']:[],t?[`${t} 個 10 元`]:[],o?[`${o} 個 1 元`]:[]);
-  return {q:story(items.join('<br>'),'一共是多少元？'),a:N(v,'元'),e:`${h*100}${f?' + 50':''}${t?` + ${t*10}`:''}${o?` + ${o}`:''} = <b>${v}</b> 元`}},
+  return {q:lead('數數看')+`<div class="ask">一共是多少元？</div>`,fig:money(h,f,t,o),a:N(v,'元'),e:`${h} 張 100 元是 ${h*100}${f?'，1 個 50 元':''}${t?`，${t} 個 10 元是 ${t*10}`:''}${o?`，${o} 個 1 元是 ${o}`:''}。<br>${h*100}${f?' + 50':''}${t?` + ${t*10}`:''}${o?` + ${o}`:''} = <b>${v}</b> 元`}},
 most(){const base=R(1,8)*100;const ns=new Set();while(ns.size<4)ns.add(base+R(0,199));const arr=[...ns];const big=Math.random()<.5;
   const ans=big?Math.max(...arr):Math.min(...arr);
   return {q:`<div class="ask">哪一個數<b>${big?'最大':'最小'}</b>？</div>`,a:MC(String(ans),arr.filter(x=>x!==ans).map(String)),e:`先比百位，再比十位、個位。<br>${big?'最大':'最小'}的是 <b>${ans}</b>。`}},
@@ -182,7 +233,7 @@ unitfrac(){const d=pick([2,3,4,6,8]);return {q:story(`一個蛋糕切成 ${d} �
    三年級（短句、課本用語）
    ====================================================== */
 const g3={
-place(){if(Math.random()<.5){const a=R(1,9),b=R(0,9),c=R(0,9),d=R(0,9);const v=a*1000+b*100+c*10+d;return {q:story(`${a} 個千、${b} 個百、<br>${c} 個十、${d} 個一`,'合起來是多少？'),a:N(v),e:`${a*1000} + ${b*100} + ${c*10} + ${d} = <b>${v}</b>`}}
+place(){if(Math.random()<.5){const a=R(1,9),b=R(0,9),c=R(0,9),d=R(0,9);const v=a*1000+b*100+c*10+d;const P=pvFig([a,b,c,d]);return {q:lead('數數看')+`<div class="ask">${P.ask}</div>`,fig:P.fig,a:N(v,P.u),e:`${P.e}<br>${a*1000} + ${b*100} + ${c*10} + ${d} = <b>${v}</b>`}}
   let n,k,dg;do{n=R(1001,9999);k=R(0,3);dg=Math.floor(n/10**k)%10}while(dg===0);const nm2=['個','十','百','千'][k];
   return {q:`<div class="big">${n}</div><div class="ask">${nm2}位上的 ${dg}，代表多少？</div>`,a:N(dg*10**k),e:`${nm2}位上的 ${dg} 是 ${dg} 個${nm2==='個'?'一':nm2}，代表 <b>${dg*10**k}</b>`}},
 add(){const a=R(1200,6000),b=R(800,9999-a);return {q:calc(`${a} + ${b}`),a:N(a+b),e:`位數對齊，從個位加起，滿 10 進 1。<br>答案是 <b>${a+b}</b>`}},

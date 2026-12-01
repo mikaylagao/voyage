@@ -382,6 +382,6 @@ function showInstall(){
 
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
-if(location.hash==='#test')window.__mq={get P(){return P},check,ansText,speechText};
+if(location.hash==='#test')window.__mq={get P(){return P},check,ansText,speechText,render:renderQ};
 showHome();
 })();
