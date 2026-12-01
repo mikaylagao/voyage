@@ -1,0 +1,360 @@
+/* 數學大冒險：遊戲引擎（畫面、作答、星星、錯題本、存檔、安裝） */
+(function(){
+'use strict';
+const W=window.MQ_WORLDS, U=window.MQ_GEN.util, {fr,frv,gcd,dec,shuffle}=U;
+const KEY='math-quest-v1';
+const NORMAL_Q=8, BOSS_HP=8, BOSS_HEARTS=3, REVIEW_IN_LEVEL=2, BOOK_CAP=60;
+const LV_NAME=['第 1 關','第 2 關','第 3 關','魔王關'];
+const $=s=>document.querySelector(s);
+const app=$('#app');
+
+/* ---------- 存檔 ---------- */
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1){s.stars=s.stars||{};s.wrong=s.wrong||[];return s}}catch(e){}return {v:1,stars:{},wrong:[],sound:true,last:null,solved:0}}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+const lid=(g,mi,li)=>`${g}-${mi}-${li}`;
+const star=(g,mi,li)=>S.stars[lid(g,mi,li)]||0;
+const mapOpen=(g,mi)=>mi===0||star(g,mi-1,3)>0;
+const lvOpen=(g,mi,li)=>mapOpen(g,mi)&&(li===0||star(g,mi,li-1)>0);
+const world=g=>W.find(w=>w.g===g);
+function worldStars(w){let s=0;w.maps.forEach((m,mi)=>{for(let li=0;li<4;li++)s+=star(w.g,mi,li)});return s}
+const bookOf=g=>S.wrong.filter(x=>x.g===g);
+
+/* ---------- 音效（Web Audio 合成） ---------- */
+let AC=null;
+function tone(seq){if(!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();let t=AC.currentTime;
+  seq.forEach(([f,d,type,vol])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.18,t+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+0.02);t+=d*0.85})}catch(e){}}
+const sfx={
+  ok:()=>tone([[660,.11],[880,.16]]),
+  bad:()=>{tone([[220,.18,'sawtooth',.08],[180,.22,'sawtooth',.06]]);if(navigator.vibrate)navigator.vibrate(60)},
+  hit:()=>tone([[300,.06,'square',.1],[520,.1,'square',.08]]),
+  tap:()=>tone([[520,.04,'sine',.06]]),
+  win:()=>tone([[523,.12],[659,.12],[784,.12],[1047,.3]]),
+  lose:()=>tone([[392,.2],[330,.2],[262,.35]]),
+};
+
+/* ---------- 怪物（原創 SVG） ---------- */
+function monster(color,seed,cls){
+  const v=seed%4, eyes=1+(seed%3), horn=seed%5;
+  let body;
+  if(v===0)body=`<path d="M20 92 C10 50 35 18 60 18 C85 18 110 50 100 92 C92 104 28 104 20 92Z" fill="${color}"/>`;
+  else if(v===1)body=`<rect x="18" y="26" width="84" height="74" rx="26" fill="${color}"/>`;
+  else if(v===2)body=`<path d="M22 100 L22 52 C22 28 40 16 60 16 C80 16 98 28 98 52 L98 100 L86 90 L74 100 L60 90 L46 100 L34 90Z" fill="${color}"/>`;
+  else body=`<ellipse cx="60" cy="62" rx="44" ry="40" fill="${color}"/>`;
+  let h='';
+  if(horn===1)h=`<path d="M36 28 L30 6 L48 22Z M84 28 L90 6 L72 22Z" fill="#FFD166"/>`;
+  else if(horn===2)h=`<circle cx="34" cy="20" r="10" fill="${color}"/><circle cx="86" cy="20" r="10" fill="${color}"/>`;
+  else if(horn===3)h=`<path d="M60 18 L54 0 L66 0Z" fill="#FFD166"/><circle cx="60" cy="0" r="4" fill="#FF6B86"/>`;
+  else if(horn===4)h=`<path d="M40 26 Q30 2 22 10 M80 26 Q90 2 98 10" stroke="${color}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  let e='';const ex=eyes===1?[60]:eyes===2?[45,75]:[40,60,80];
+  ex.forEach((x,i)=>{const y=eyes===3&&i===1?46:52;e+=`<circle cx="${x}" cy="${y}" r="${eyes===1?14:9}" fill="#fff"/><circle cx="${x+2}" cy="${y+2}" r="${eyes===1?6:4}" fill="#1B1B2F"/>`});
+  const mouth=`<path d="M44 76 Q60 ${seed%2?88:70} 76 76" stroke="#1B1B2F" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 77 L53 83 L56 78Z M64 78 L67 83 L70 77Z" fill="#fff"/>`;
+  return `<svg class="${cls||'mon'}" viewBox="-4 -6 128 116" aria-hidden="true"><ellipse cx="60" cy="106" rx="38" ry="5" class="mon-shadow"/>${h}${body}<ellipse cx="44" cy="40" rx="10" ry="6" fill="#fff" opacity=".25"/>${e}${mouth}</svg>`;
+}
+
+/* ---------- 導覽（支援手機返回鍵） ---------- */
+let view='home', cur={g:null}, P=null;
+function pushNav(){if(!(history.state&&history.state.mq))history.pushState({mq:1},'')}
+window.addEventListener('popstate',()=>{
+  if(view==='play'){if(confirm('要離開這一關嗎？這一關的進度不會保存。')){P=null;showWorld(cur.g)}pushNav();return}
+  if(view==='result'||view==='book'){showWorld(cur.g);pushNav();return}
+  if(view==='world'){showHome();return}
+});
+
+function stars3(n,cls){let s='';for(let i=0;i<3;i++)s+=`<span class="${i<n?'st on':'st'}">★</span>`;return `<span class="stars ${cls||''}">${s}</span>`}
+
+/* ---------- 首頁：自選年級 ---------- */
+function showHome(){
+  view='home';P=null;document.documentElement.style.setProperty('--wc','#1E6FD9');document.documentElement.style.setProperty('--wd','#1554A8');
+  const total=W.reduce((a,w)=>a+worldStars(w),0);
+  app.innerHTML=`<section class="screen home">
+    <header class="hero">
+      <div class="logo">${monster('#1E6FD9',7,'mon logo-mon')}</div>
+      <h1>數學大冒險</h1>
+      <p>選一個年級出發！五個世界都已開放。</p>
+      <div class="pill">★ 已收集 ${total} 顆星星</div>
+    </header>
+    <div class="worlds">${W.map(w=>{const s=worldStars(w),max=w.maps.length*12;const cleared=w.maps.filter((m,mi)=>star(w.g,mi,3)>0).length;
+      return `<button class="wcard" data-g="${w.g}" style="--c:${w.color};--d:${w.dark}">
+        <span class="wicon">${w.icon}</span>
+        <span class="wtxt"><b>${w.name}</b><small>${w.sub}・${w.maps.length} 張地圖</small>
+        <span class="wbar"><i style="width:${Math.round(s/max*100)}%"></i></span>
+        <small>★ ${s}/${max}　地圖 ${cleared}/${w.maps.length}</small></span>
+        <span class="go">›</span></button>`}).join('')}</div>
+    <div class="tools">
+      <button class="tbtn" id="bInstall">📲 裝到手機</button>
+      <button class="tbtn" id="bSound">${S.sound?'🔊 音效開':'🔈 音效關'}</button>
+      <button class="tbtn" id="bReset">🗑️ 重新開始</button>
+    </div>
+    <p class="foot">進度只存在這支手機（瀏覽器）裡，不會上傳。</p>
+  </section>`;
+  app.querySelectorAll('.wcard').forEach(b=>b.onclick=()=>{sfx.tap();S.last=+b.dataset.g;save();pushNav();showWorld(+b.dataset.g)});
+  $('#bInstall').onclick=showInstall;
+  $('#bSound').onclick=()=>{S.sound=!S.sound;save();showHome()};
+  $('#bReset').onclick=()=>{if(confirm('確定要清除所有星星和錯題紀錄嗎？')&&confirm('真的要清除嗎？清除後無法復原。')){S={v:1,stars:{},wrong:[],sound:S.sound,last:null,solved:0};save();showHome()}};
+  window.scrollTo(0,0);
+}
+
+/* ---------- 世界：地圖列表 ---------- */
+function setTheme(w){document.documentElement.style.setProperty('--wc',w.color);document.documentElement.style.setProperty('--wd',w.dark)}
+function showWorld(g){
+  view='world';cur.g=g;P=null;const w=world(g);setTheme(w);
+  const nb=bookOf(g).length;
+  app.innerHTML=`<section class="screen">
+    <div class="bar"><button class="bar-btn" id="bBack" aria-label="回首頁">‹</button><div class="grow"><b>${w.icon} ${w.name}</b><small>${w.sub}</small></div><span class="pill sm">★ ${worldStars(w)}</span></div>
+    <button class="bookbtn" id="bBook">📒 錯題本 <b>${nb}</b> 題 ${nb?'<span>去複習 ›</span>':'<span>目前沒有錯題</span>'}</button>
+    <div class="path">${w.maps.map((m,mi)=>{const open=mapOpen(g,mi);const done=star(g,mi,3)>0;
+      return `<div class="mcard ${open?'':'locked'} ${done?'done':''}">
+        <div class="mhead"><span class="micon">${open?m.icon:'🔒'}</span><div><small>地圖 ${mi+1}</small><b>${m.t}</b><p>${m.d}</p></div></div>
+        ${open?`<div class="levels">${[0,1,2,3].map(li=>{const o=lvOpen(g,mi,li),s=star(g,mi,li);
+          return `<button class="lv ${li===3?'boss':''} ${o?'':'off'} ${s?'clear':''}" data-mi="${mi}" data-li="${li}" ${o?'':'disabled'}>
+            ${li===3?monster(w.color,g*7+mi,'mon mini'):`<span class="lvn">${li+1}</span>`}
+            <span class="lvt">${li===3?m.boss:LV_NAME[li]}</span>${o?stars3(s,'sm'):'<span class="lock">🔒</span>'}</button>`}).join('')}</div>`
+        :`<p class="lockmsg">打敗「${w.maps[mi-1].boss}」就能解鎖</p>`}
+      </div>`}).join('<div class="link"></div>')}</div>
+  </section>`;
+  $('#bBack').onclick=()=>{history.state&&history.state.mq?history.back():showHome()};
+  $('#bBook').onclick=()=>{showBook(g)};
+  app.querySelectorAll('.lv:not(.off)').forEach(b=>b.onclick=()=>{sfx.tap();startLevel(g,+b.dataset.mi,+b.dataset.li)});
+  // 捲到目前進行中的地圖
+  const firstOpen=[...app.querySelectorAll('.mcard')].filter(x=>!x.classList.contains('locked')&&!x.classList.contains('done')).shift();
+  if(firstOpen&&firstOpen!==app.querySelector('.mcard'))setTimeout(()=>firstOpen.scrollIntoView({block:'center',behavior:'smooth'}),60);else window.scrollTo(0,0);
+}
+
+/* ---------- 出題 ---------- */
+function gensFor(m,li){if(li===3)return m.gens;const L=m.gens.length;return m.gens.slice(Math.round(li*L/3),Math.round((li+1)*L/3))}
+function makeQ(gens,seen){let q,k=0;do{q=gens[Math.floor(Math.random()*gens.length)]();k++}while(k<12&&seen.has(q.q+(q.fig||'')));seen.add(q.q+(q.fig||''));return q}
+function startLevel(g,mi,li){
+  const w=world(g),m=w.maps[mi],gens=gensFor(m,li);const seen=new Set();
+  P={mode:li===3?'boss':'level',g,mi,li,gens,seen,queue:[],idx:0,first:0,total:0,hearts:BOSS_HEARTS,hp:BOSS_HP,cleared:0,reviewFixed:0};
+  if(P.mode==='level'){
+    for(let i=0;i<NORMAL_Q;i++)P.queue.push(makeQ(gens,seen));
+    // 錯題再出現：同年級錯題（優先同一張地圖）插進這一關
+    const book=bookOf(g).sort((a,b)=>(b.mi===mi)-(a.mi===mi)||a.t-b.t).slice(0,REVIEW_IN_LEVEL);
+    book.forEach((r,i)=>P.queue.splice(3+i*3,0,Object.assign({},r,{review:r.id})));
+  }else{P.queue.push(makeQ(gens,seen))}
+  view='play';renderQ();
+}
+function startReview(g){
+  const list=shuffle(bookOf(g)).slice(0,10);if(!list.length)return;
+  P={mode:'review',g,mi:-1,li:-1,queue:list.map(r=>Object.assign({},r,{review:r.id})),idx:0,first:0,total:0,reviewFixed:0,seen:new Set()};
+  view='play';renderQ();
+}
+
+/* ---------- 作答畫面 ---------- */
+function ansText(a){
+  if(a.t==='num')return dec(a.v);
+  if(a.t==='multi')return a.parts.map(p=>`${p.pre||''} ${dec(p.v)} ${p.suf||''}`).join(' ');
+  if(a.t==='mc')return a.opts[a.v];
+  if(a.needMix)return frv(a.n,a.d,{mix:true});
+  if(a.reduce)return frv(a.n,a.d,{reduce:true,mix:a.mix});
+  if(a.mix&&a.n>a.d)return `${fr(a.n,a.d)} 或 ${frv(a.n,a.d,{mix:true})}`;
+  return fr(a.n,a.d);
+}
+function boxes(a){
+  if(a.t==='num')return {html:`<div class="ans"><div class="box wide" data-i="0"></div></div>`,n:1,first:0};
+  if(a.t==='multi')return {html:`<div class="ans">${a.parts.map((p,i)=>`${p.pre?`<span class="lab">${p.pre}</span>`:''}<div class="box" data-i="${i}"></div>${p.suf?`<span class="lab">${p.suf}</span>`:''}`).join('')}</div>`,n:a.parts.length,first:0};
+  if(a.t==='frac')return {html:`<div class="ans">${a.mix?`<div class="box" data-i="0"></div>`:''}<div class="fbox"><div class="box" data-i="1"></div><i></i><div class="box" data-i="2"></div></div></div>${a.mix?`<p class="hint">${a.needMix?'左邊填整數，右邊填分數':'整數格可以空白（填假分數也可以）'}</p>`:''}`,n:3,first:a.mix&&a.needMix?0:1};
+  return {html:'',n:0};
+}
+function hud(){
+  if(P.mode==='boss')return `<div class="hearts">${[0,1,2].map(i=>`<span class="${i<P.hearts?'h on':'h'}">♥</span>`).join('')}</div>`;
+  if(P.mode==='review')return `<span class="pill sm">📒 錯題複習 ${P.idx+1}/${P.queue.length}</span>`;
+  const n=P.queue.length;return `<div class="prog"><i style="width:${P.idx/n*100}%"></i></div><span class="cnt">${P.idx+1}/${n}</span>`;
+}
+function renderQ(){
+  document.querySelectorAll('.confetti').forEach(x=>x.remove());
+  const w=world(P.g);const q=P.queue[P.idx];P.q=q;P.vals=['','',''];P.done=false;
+  const B=boxes(q.a);P.cur=B.first;
+  const m=P.mi>=0?w.maps[P.mi]:null;
+  const top=P.mode==='boss'?`<div class="arena">${monster(w.color,P.g*7+P.mi,'mon big')}<div class="bossinfo"><b>${m.boss}</b><div class="hp"><i style="width:${P.hp/BOSS_HP*100}%"></i></div><small>還要答對 ${P.hp} 題</small></div></div>`:'';
+  app.innerHTML=`<section class="screen play">
+    <div class="bar"><button class="bar-btn" id="bQuit" aria-label="離開">✕</button><div class="grow hud">${hud()}</div></div>
+    ${top}
+    <div class="qcard ${q.review?'rev':''}">
+      ${q.review?'<span class="tag">📒 錯題再挑戰</span>':q.retry?'<span class="tag">🔁 再試一次</span>':''}
+      <div class="qtext">${q.q}</div>${q.fig?`<div class="qfig">${q.fig}</div>`:''}
+      ${q.a.t==='mc'?`<div class="opts ${q.a.cmp?'cmp':''}">${q.a.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`:B.html}
+    </div>
+    ${q.a.t==='mc'?'':`<div class="pad">${['7','8','9','4','5','6','1','2','3','.','0','⌫'].map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')}
+      ${B.n>1?'<button class="key next" data-k="next">下一格 ›</button>':''}<button class="key ok ${B.n>1?'':'full'}" data-k="ok">確定</button></div>`}
+    <div class="fb" id="fb"></div>
+  </section>`;
+  $('#bQuit').onclick=()=>{if(confirm('要離開這一關嗎？這一關的進度不會保存。')){P=null;showWorld(cur.g)}};
+  if(q.a.t==='mc')app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(P.done)return;b.classList.add('pick');submit(+b.dataset.i)});
+  else{
+    app.querySelectorAll('.box').forEach(b=>b.onclick=()=>{P.cur=+b.dataset.i;paint()});
+    app.querySelectorAll('.key').forEach(b=>b.onclick=()=>press(b.dataset.k));
+    paint();
+  }
+  window.scrollTo(0,0);
+}
+function order(){return [...app.querySelectorAll('.box')].map(b=>+b.dataset.i)}
+function paint(){app.querySelectorAll('.box').forEach(b=>{const i=+b.dataset.i;b.textContent=P.vals[i];b.classList.toggle('cur',i===P.cur&&!P.done)})}
+function press(k){
+  if(P.done){if(k==='ok')next();return}
+  sfx.tap();const o=order();
+  if(k==='ok'){if(o.every(i=>P.vals[i]===''))return shake();return submit()}
+  if(k==='next'){const p=o.indexOf(P.cur);P.cur=o[(p+1)%o.length];return paint()}
+  let v=P.vals[P.cur];
+  if(k==='⌫')v=v.slice(0,-1);
+  else if(k==='.'){if(P.q.a.t==='frac'||v.includes('.'))return shake();v=(v||'0')+'.'}
+  else{if(v.length>=10)return;v=v==='0'?k:v+k}
+  P.vals[P.cur]=v;paint();
+}
+function shake(){const c=app.querySelector('.qcard');if(!c)return;c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
+
+/* ---------- 判斷對錯 ---------- */
+const num=s=>/^\d*\.?\d+$/.test(s)?parseFloat(s):null;
+const eq=(x,v)=>x!==null&&Math.abs(x-v)<1e-6;
+function check(a,vals,choice){
+  if(a.t==='mc')return choice===a.v;
+  if(a.t==='num')return eq(num(vals[0]),a.v);
+  if(a.t==='multi')return a.parts.every((p,i)=>eq(num(vals[i]),p.v));
+  // 分數
+  const isInt=s=>/^\d+$/.test(s);
+  let w=0,n,d;
+  if(a.mix&&vals[0]!==''){if(!isInt(vals[0]))return false;w=+vals[0]}
+  if(vals[1]===''&&vals[2]===''){if(!(a.mix&&vals[0]!==''))return false;n=0;d=1}
+  else{if(!isInt(vals[1])||!isInt(vals[2]))return false;n=+vals[1];d=+vals[2]}
+  if(d===0)return false;
+  if((w*d+n)*a.d!==a.n*d)return false;
+  if(a.reduce){if(n>0&&gcd(n,d)!==1)return false;if(w>0&&n>=d)return false}
+  if(a.needMix&&!(w>0&&n>0&&n<d))return false;
+  return true;
+}
+function submit(choice){
+  const q=P.q,ok=check(q.a,P.vals,choice);P.done=true;paint();
+  const counts=!q.review&&!q.retry;
+  if(counts){P.total++;if(ok)P.first++}
+  if(ok){S.solved=(S.solved||0)+1}
+  if(q.review){if(ok){S.wrong=S.wrong.filter(x=>x.id!==q.review);P.reviewFixed++}else bumpWrong(q.review)}
+  else if(!ok)addWrong(q);
+  if(P.mode==='boss'){if(ok){P.hp--;hitMonster()}else{P.hearts--;const h=app.querySelectorAll('.h.on');if(h.length)h[h.length-1].classList.replace('on','lost')}}
+  if(P.mode==='level'&&!ok&&!q.review&&!q.retry)P.queue.push(Object.assign({},q,{retry:1}));
+  save();
+  if(q.a.t==='mc')app.querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;if(i===q.a.v)b.classList.add('right');else if(i===choice)b.classList.add('wrong')});
+  else app.querySelectorAll('.box').forEach(b=>b.classList.add(ok?'right':'wrong'));
+  const fb=$('#fb');
+  if(ok){sfx.ok();fb.innerHTML=`<div class="fbin good"><b>✔ 答對了！</b>${q.review?'<small>這題已從錯題本移除</small>':''}<button class="cont" id="bNext">繼續 ›</button></div>`}
+  else{sfx.bad();fb.innerHTML=`<div class="fbin badc"><b>✘ 正確答案：<span class="ansv">${ansText(q.a)}</span></b><div class="exp">${q.e}</div><small>${q.review?'這題留在錯題本，下次再挑戰。':P.mode==='level'&&!q.retry?'這題已記進錯題本，等一下會再出現一次。':'這題已記進錯題本。'}</small><button class="cont" id="bNext">我懂了，繼續 ›</button></div>`}
+  fb.classList.add('on');$('#bNext').onclick=next;
+  if(ok)P.auto=setTimeout(()=>{if(P&&P.done&&P.q===q)next()},1100);
+}
+function hitMonster(){const m=app.querySelector('.mon.big');if(m){m.classList.remove('hit');void m.getBoundingClientRect();m.classList.add('hit')}sfx.hit();
+  const hp=app.querySelector('.hp i');if(hp)hp.style.width=(P.hp/BOSS_HP*100)+'%'}
+function next(){
+  if(!P)return;clearTimeout(P.auto);
+  if(P.mode==='boss'){
+    if(P.hp<=0)return finish(true);if(P.hearts<=0)return finish(false);
+    P.queue.push(makeQ(P.gens,P.seen));P.idx++;return renderQ();
+  }
+  P.idx++;if(P.idx>=P.queue.length)return finish(true);renderQ();
+}
+
+/* ---------- 錯題本 ---------- */
+function addWrong(q){
+  const k=q.q+(q.fig||'');const ex=S.wrong.find(x=>x.k===k);
+  if(ex){ex.n++;ex.t=Date.now();return}
+  S.wrong.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),k,g:P.g,mi:P.mi,q:q.q,fig:q.fig||'',a:q.a,e:q.e,n:1,t:Date.now(),src:`${world(P.g).maps[P.mi]?world(P.g).maps[P.mi].t:''}`});
+  const mine=S.wrong.filter(x=>x.g===P.g);if(mine.length>BOOK_CAP){const old=mine.sort((a,b)=>a.t-b.t)[0];S.wrong=S.wrong.filter(x=>x!==old)}
+}
+function bumpWrong(id){const x=S.wrong.find(r=>r.id===id);if(x){x.n++;x.t=Date.now()}}
+function showBook(g){
+  view='book';cur.g=g;const w=world(g);setTheme(w);const list=bookOf(g).sort((a,b)=>b.t-a.t);
+  app.innerHTML=`<section class="screen">
+    <div class="bar"><button class="bar-btn" id="bBack" aria-label="返回">‹</button><div class="grow"><b>📒 錯題本</b><small>${w.name}・${w.sub}</small></div></div>
+    ${list.length?`<button class="big-btn" id="bGo">開始複習（${Math.min(10,list.length)} 題）</button>
+      <p class="note">答對就會從錯題本移除；平常闖關時，錯題也會自動再出現。</p>
+      <div class="blist">${list.map(r=>`<div class="bitem"><small>${r.src}・錯 ${r.n} 次</small><div class="qtext sm">${r.q}</div>${r.fig?`<div class="qfig sm">${r.fig}</div>`:''}<details><summary>看答案</summary><p><b>答案：${ansText(r.a)}</b></p><p>${r.e}</p></details></div>`).join('')}</div>`
+    :`<div class="empty">${monster(w.color,3)}<p>太棒了，目前沒有錯題！</p></div>`}
+  </section>`;
+  $('#bBack').onclick=()=>showWorld(g);
+  if(list.length)$('#bGo').onclick=()=>startReview(g);
+  window.scrollTo(0,0);
+}
+
+/* ---------- 結算 ---------- */
+function finish(win){
+  const p=P;view='result';const w=world(p.g);let stars=0,title,msg,unlock='';
+  if(p.mode==='review'){
+    title='複習完成！';msg=`這次清掉了 ${p.reviewFixed} 題錯題。`;stars=p.reviewFixed===p.queue.length?3:p.reviewFixed?2:0;
+  }else if(p.mode==='boss'){
+    stars=win?p.hearts:0;
+    if(win){title=`打敗了 ${w.maps[p.mi].boss}！`;msg=`剩下 ${p.hearts} 顆愛心。`}else{title='差一點點！';msg='愛心用完了，複習一下再來挑戰魔王吧！'}
+  }else{
+    const n=p.total,c=p.first;stars=c===n?3:c>=n-2?2:c>=Math.ceil(n/2)?1:0;
+    title=stars?'過關了！':'再挑戰一次！';msg=`第一次就答對 ${c}/${n} 題。${stars?'':'答對一半以上就能過關。'}`;
+  }
+  if(p.mode!=='review'&&stars){
+    const k=lid(p.g,p.mi,p.li),before=S.stars[k]||0;
+    if(p.li===3&&!before&&p.mi+1<w.maps.length)unlock=`<div class="unlock">🗺️ 新地圖解鎖：${w.maps[p.mi+1].t}</div>`;
+    if(p.li===3&&!before&&p.mi+1===w.maps.length)unlock=`<div class="unlock">🏆 ${w.name}全破！你是${w.sub}數學勇者！</div>`;
+    if(stars>before)S.stars[k]=stars;save();
+  }
+  stars?sfx.win():sfx.lose();
+  const nextLv=p.mode==='review'?null:p.li<3?[p.mi,p.li+1]:p.mi+1<w.maps.length?[p.mi+1,0]:null;
+  const canNext=stars&&nextLv&&lvOpen(p.g,nextLv[0],nextLv[1]);
+  app.innerHTML=`<section class="screen result">
+    <div class="rcard">
+      ${p.mode==='boss'?monster(w.color,p.g*7+p.mi,'mon big '+(win?'beaten':'')):''}
+      <h2>${title}</h2>
+      ${p.mode==='review'?'':`<div class="bigstars">${[0,1,2].map(i=>`<span class="${i<stars?'st on':'st'}" style="animation-delay:${.2+i*.25}s">★</span>`).join('')}</div>`}
+      <p>${msg}</p>${p.mode!=='review'&&p.mode!=='boss'?`<p class="note">${p.mi>=0?w.maps[p.mi].t+'・'+LV_NAME[p.li]:''}</p>`:''}
+      ${p.reviewFixed&&p.mode!=='review'?`<p class="note">順便清掉 ${p.reviewFixed} 題錯題 📒</p>`:''}
+      ${unlock}
+      <div class="rbtns">
+        ${canNext?`<button class="big-btn" id="bNextLv">下一關 ›</button>`:''}
+        ${p.mode==='review'?(bookOf(p.g).length?`<button class="big-btn" id="bAgain">再複習一輪</button>`:''):`<button class="big-btn ${canNext?'ghost':''}" id="bAgain">${stars?'再玩一次':'再挑戰'}</button>`}
+        <button class="big-btn ghost" id="bMap">回地圖</button>
+      </div>
+    </div>
+  </section>`;
+  if(stars)confetti();
+  if(canNext)$('#bNextLv').onclick=()=>startLevel(p.g,nextLv[0],nextLv[1]);
+  const ag=$('#bAgain');if(ag)ag.onclick=()=>p.mode==='review'?startReview(p.g):startLevel(p.g,p.mi,p.li);
+  $('#bMap').onclick=()=>showWorld(p.g);
+  P=null;window.scrollTo(0,0);
+}
+function confetti(){const box=document.createElement('div');box.className='confetti';const cs=['#FFB13D','#F0506E','#2EB872','#1E6FD9','#8B5CF6'];
+  for(let i=0;i<60;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=cs[i%5];s.style.animationDelay=Math.random()*.6+'s';s.style.animationDuration=1.6+Math.random()*1.4+'s';box.appendChild(s)}
+  document.body.appendChild(box);setTimeout(()=>box.remove(),3600)}
+
+/* ---------- 實體鍵盤 ---------- */
+document.addEventListener('keydown',e=>{
+  if(view!=='play'||!P)return;
+  if(P.done){if(e.key==='Enter'||e.key===' '){e.preventDefault();next()}return}
+  if(P.q.a.t==='mc'){const i='123'.indexOf(e.key);if(P.q.a.cmp&&'><='.includes(e.key))return submit('><='.indexOf(e.key));const j=+e.key-1;if(j>=0&&j<P.q.a.opts.length)submit(j);return}
+  if(/^[0-9]$/.test(e.key))press(e.key);
+  else if(e.key==='.')press('.');
+  else if(e.key==='Backspace'){e.preventDefault();press('⌫')}
+  else if(e.key==='Enter'){e.preventDefault();press('ok')}
+  else if(e.key==='Tab'||e.key==='ArrowRight'||e.key==='/'||e.key===' '){e.preventDefault();press('next')}
+});
+
+/* ---------- 安裝 ---------- */
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+function showInstall(){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const d=document.createElement('div');d.className='modal';
+  d.innerHTML=`<div class="mbox"><h3>📲 裝到手機</h3>
+    ${standalone?'<p>已經是 App 模式了，可以離線使用！</p>':`
+    ${deferred?'<button class="big-btn" id="bDoInstall">立即安裝</button>':''}
+    <h4>iPhone / iPad（Safari）</h4><ol><li>點下方的「分享」按鈕 <b>⬆︎</b></li><li>選「加入主畫面」</li><li>按「新增」</li></ol>
+    <h4>Android（Chrome）</h4><ol><li>點右上角「⋮」</li><li>選「安裝應用程式」或「加到主畫面」</li></ol>
+    <p class="note">裝好之後沒有網路也能玩，進度存在這支手機裡。</p>`}
+    <button class="big-btn ghost" id="bClose">關閉</button></div>`;
+  document.body.appendChild(d);
+  d.onclick=e=>{if(e.target===d)d.remove()};$('#bClose').onclick=()=>d.remove();
+  const bi=$('#bDoInstall');if(bi)bi.onclick=async()=>{deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;d.remove()};
+}
+
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+if(location.hash==='#test')window.__mq={get P(){return P},check,ansText};
+showHome();
+})();

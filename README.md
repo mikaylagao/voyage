@@ -7,3 +7,7 @@
 ## 部署
 推到 GitHub 的 main 分支，Settings → Pages → Source 選 GitHub Actions，之後每次 push 自動部署。
 網址：https://<帳號>.github.io/<repo>/
+
+## 數學大冒險（`math/`）
+國小二到六年級數學闖關 PWA，獨立於英文 App（自己的 manifest、service worker 與存檔）。
+部署後網址：https://<帳號>.github.io/<repo>/math/ ，用手機開啟後「加入主畫面」即可安裝、離線遊玩。
