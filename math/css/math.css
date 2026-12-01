@@ -218,3 +218,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:360px){.big{font-size:26px}.key{height:50px}.box{min-width:56px}}
+/* 位值積木、定位板、錢幣 */
+.qfig:has(.wide){max-width:330px}
+.f-b100{fill:#FFC970;stroke:#B9781A;stroke-width:1.5}
+.f-b10{fill:#7CC8FF;stroke:#2F7FBF;stroke-width:1.5}
+.f-b1{fill:#8EE0A8;stroke:#2E9A57;stroke-width:1.5}
+.f-gl{stroke:rgba(0,0,0,.28);stroke-width:.8}
+.f-chart{fill:var(--figfill);stroke:var(--fig);stroke-width:2}
+.f-line2{stroke:var(--fig);stroke-width:2}
+.f-dotc{fill:#F0506E}
+.f-bill{fill:#9ED3B8;stroke:#3C8A63;stroke-width:2}
+.f-c50{fill:#F5C542;stroke:#B08A16;stroke-width:2}
+.f-c10{fill:#D5DCE6;stroke:#7D8898;stroke-width:2}
+.f-c1{fill:#E2A36B;stroke:#9C5F2C;stroke-width:2}
+.f-mtxt{fill:#13223A;font-size:15px;font-weight:800}
+.f-mtxt.s{font-size:12px}
+.fig.wide{max-height:190px;width:auto;max-width:100%;display:block;margin:0 auto}
