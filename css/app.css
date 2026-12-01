@@ -139,6 +139,11 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
 .install small{color:var(--ink-soft)}
 .install button{margin-left:auto;padding:10px 14px;border-radius:999px;background:var(--sun);color:#10263F;font-weight:900;flex:none;box-shadow:0 3px 0 #d9931f}
 @media (display-mode:standalone){.install{display:none}}
+.mathlink{margin:12px 0 0;background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
+.mathlink .ico{width:46px;height:46px;border-radius:12px;background:#2EB872;display:grid;place-items:center;font-size:24px;flex:none}
+.mathlink b{display:block;font-size:15px}
+.mathlink small{color:var(--ink-soft)}
+.mathlink .go{margin-left:auto;padding:10px 14px;border-radius:999px;background:var(--sun);color:#10263F;font-weight:900;flex:none;box-shadow:0 3px 0 #d9931f;white-space:nowrap}
 .steps div{display:flex;gap:12px;padding:12px 0;border-bottom:2px solid var(--line);counter-increment:s}
 .steps{counter-reset:s}
 .steps div::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ocean);color:#fff;font-weight:900;display:grid;place-items:center;flex:none}
