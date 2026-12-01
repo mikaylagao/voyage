@@ -36,3 +36,10 @@ study.js 新增：lesson（文法重點）/ input（打字作答：填空、翻�
 2. 球：每日目標達成 +3；連續 7 天 +1 高級球
 3. 道館賽（每島最後一關）與徽章；八徽章解鎖布里斯本聯盟
 4. 圖鑑頁：剪影 → 灰 → 全彩；起始夥伴三選一
+
+## 數學大冒險（math/，獨立 PWA）
+- math/index.html、math/css/math.css、math/manifest.json、math/sw.js（CACHE 前綴 math-quest-，改檔要 +1）
+- math/js/gen.js：題目產生器（全部原創、數字隨機）；答案型別 num / frac / multi / mc，每題附解說 e
+- math/js/curriculum.js：MQ_WORLDS（二~六年級：新手村、冒險森林、巨人山谷、魔法學院、王者城堡），每世界 6 張地圖，依 108 課綱年級重點；gens 切成 3 小關，魔王關混合全部
+- math/js/app.js：自選年級（全部開放、無分級測驗）、地圖依序解鎖（打敗上一張魔王）、小關 8 題（第一次答對數給星，錯題會在關末重出）、魔王 3 心 8 血、錯題本（自動插入之後的關卡；答對即移除）、存檔 localStorage key math-quest-v1
+- 改題型後一定跑 `node math/tools/check-gen.js`（每題型生 400 題檢查答案與判題）
