@@ -145,18 +145,20 @@ function startReview(g){
 
 /* ---------- 作答畫面 ---------- */
 function ansText(a){
-  if(a.t==='num')return dec(a.v);
+  const u=a.u?(a.u==='%'?'%':' '+a.u):'';
+  if(a.t==='num')return dec(a.v)+u;
   if(a.t==='multi')return a.parts.map(p=>`${p.pre||''} ${dec(p.v)} ${p.suf||''}`).join(' ');
   if(a.t==='mc')return a.opts[a.v];
   if(a.needMix)return frv(a.n,a.d,{mix:true});
-  if(a.reduce)return frv(a.n,a.d,{reduce:true,mix:a.mix});
+  if(a.reduce)return frv(a.n,a.d,{reduce:true,mix:a.mix})+u;
   if(a.mix&&a.n>a.d)return `${fr(a.n,a.d)} 或 ${frv(a.n,a.d,{mix:true})}`;
   return fr(a.n,a.d);
 }
 function boxes(a){
-  if(a.t==='num')return {html:`<div class="ans"><div class="box wide" data-i="0"></div></div>`,n:1,first:0};
+  const unit=a.u?`<span class="lab">${a.u}</span>`:'';
+  if(a.t==='num')return {html:`<div class="ans"><div class="box wide" data-i="0"></div>${unit}</div>`,n:1,first:0};
   if(a.t==='multi')return {html:`<div class="ans">${a.parts.map((p,i)=>`${p.pre?`<span class="lab">${p.pre}</span>`:''}<div class="box" data-i="${i}"></div>${p.suf?`<span class="lab">${p.suf}</span>`:''}`).join('')}</div>`,n:a.parts.length,first:0};
-  if(a.t==='frac')return {html:`<div class="ans">${a.mix?`<div class="box" data-i="0"></div>`:''}<div class="fbox"><div class="box" data-i="1"></div><i></i><div class="box" data-i="2"></div></div></div>${a.mix?`<p class="hint">${a.needMix?'左邊填整數，右邊填分數':'整數格可以空白（填假分數也可以）'}</p>`:''}`,n:3,first:a.mix&&a.needMix?0:1};
+  if(a.t==='frac')return {html:`<div class="ans">${a.mix?`<div class="box" data-i="0"></div>`:''}<div class="fbox"><div class="box" data-i="1"></div><i></i><div class="box" data-i="2"></div></div>${unit}</div><p class="hint">${a.mix?(a.needMix?'左邊格子填整數，右邊填分子（上）和分母（下）':'左邊格子填整數，沒有整數就空著'):'上面填分子，下面填分母'}</p>`,n:3,first:a.mix&&a.needMix?0:1};
   return {html:'',n:0};
 }
 function hud(){
@@ -165,6 +167,7 @@ function hud(){
   const n=P.queue.length;return `<div class="prog"><i style="width:${P.idx/n*100}%"></i></div><span class="cnt">${P.idx+1}/${n}</span>`;
 }
 function renderQ(){
+  stopSay();
   document.querySelectorAll('.confetti').forEach(x=>x.remove());
   const w=world(P.g);const q=P.queue[P.idx];P.q=q;P.vals=['','',''];P.done=false;
   const B=boxes(q.a);P.cur=B.first;
@@ -174,7 +177,7 @@ function renderQ(){
     <div class="bar"><button class="bar-btn" id="bQuit" aria-label="離開">✕</button><div class="grow hud">${hud()}</div></div>
     ${top}
     <div class="qcard ${q.review?'rev':''}">
-      ${q.review?'<span class="tag">📒 錯題再挑戰</span>':q.retry?'<span class="tag">🔁 再試一次</span>':''}
+      <div class="qtop">${q.review?'<span class="tag">📒 錯題再挑戰</span>':q.retry?'<span class="tag">🔁 再試一次</span>':'<span></span>'}<button class="say" id="bSay">🔊 唸題目</button></div>
       <div class="qtext">${q.q}</div>${q.fig?`<div class="qfig">${q.fig}</div>`:''}
       ${q.a.t==='mc'?`<div class="opts ${q.a.cmp?'cmp':''}">${q.a.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`:B.html}
     </div>
@@ -182,6 +185,7 @@ function renderQ(){
       ${B.n>1?'<button class="key next" data-k="next">下一格 ›</button>':''}<button class="key ok ${B.n>1?'':'full'}" data-k="ok">確定</button></div>`}
     <div class="fb" id="fb"></div>
   </section>`;
+  $('#bSay').onclick=()=>say(q.q);
   $('#bQuit').onclick=()=>{if(confirm('要離開這一關嗎？這一關的進度不會保存。')){P=null;showWorld(cur.g)}};
   if(q.a.t==='mc')app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(P.done)return;b.classList.add('pick');submit(+b.dataset.i)});
   else{
@@ -239,8 +243,8 @@ function submit(choice){
   else app.querySelectorAll('.box').forEach(b=>b.classList.add(ok?'right':'wrong'));
   const fb=$('#fb');
   if(ok){sfx.ok();fb.innerHTML=`<div class="fbin good"><b>✔ 答對了！</b>${q.review?'<small>這題已從錯題本移除</small>':''}<button class="cont" id="bNext">繼續 ›</button></div>`}
-  else{sfx.bad();fb.innerHTML=`<div class="fbin badc"><b>✘ 正確答案：<span class="ansv">${ansText(q.a)}</span></b><div class="exp">${q.e}</div><small>${q.review?'這題留在錯題本，下次再挑戰。':P.mode==='level'&&!q.retry?'這題已記進錯題本，等一下會再出現一次。':'這題已記進錯題本。'}</small><button class="cont" id="bNext">我懂了，繼續 ›</button></div>`}
-  fb.classList.add('on');$('#bNext').onclick=next;
+  else{sfx.bad();fb.innerHTML=`<div class="fbin badc"><b>✘ 正確答案：<span class="ansv">${ansText(q.a)}</span></b><div class="exp">${q.e}</div><button class="say2" id="bSayE">🔊 唸解說</button><small>${q.review?'這題留在錯題本，下次再挑戰。':P.mode==='level'&&!q.retry?'這題已記進錯題本，等一下會再出現一次。':'這題已記進錯題本。'}</small><button class="cont" id="bNext">我懂了，繼續 ›</button></div>`}
+  fb.classList.add('on');$('#bNext').onclick=()=>{stopSay();next()};const se=$('#bSayE');if(se)se.onclick=()=>say(q.e);
   if(ok)P.auto=setTimeout(()=>{if(P&&P.done&&P.q===q)next()},1100);
 }
 function hitMonster(){const m=app.querySelector('.mon.big');if(m){m.classList.remove('hit');void m.getBoundingClientRect();m.classList.add('hit')}sfx.hit();
@@ -322,6 +326,29 @@ function confetti(){const box=document.createElement('div');box.className='confe
   for(let i=0;i<60;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=cs[i%5];s.style.animationDelay=Math.random()*.6+'s';s.style.animationDuration=1.6+Math.random()*1.4+'s';box.appendChild(s)}
   document.body.appendChild(box);setTimeout(()=>box.remove(),3600)}
 
+/* ---------- 唸題目（中文語音） ---------- */
+function speechText(html){
+  const d=document.createElement('div');d.innerHTML=html.replace(/<br\s*\/?>/g,'，');
+  d.querySelectorAll('.mx').forEach(m=>{const f=m.querySelector('.fr');const w=m.firstChild.textContent;m.replaceWith(`${w}又${f.children[1].textContent}分之${f.children[0].textContent}`)});
+  d.querySelectorAll('.fr').forEach(f=>f.replaceWith(`${f.children[1].textContent}分之${f.children[0].textContent}`));
+  d.querySelectorAll('div').forEach(x=>x.append('。'));
+  let t=d.textContent;
+  t=t.replace(/(\d+(?:\.\d+)?)\s*%/g,'百分之$1').replace(/(\d)\s*:\s*(\d)/g,'$1比$2').replace(/°/g,'度')
+   .replace(/「\?」/g,'問號').replace(/=\s*\?/g,'等於多少？')
+   .replace(/×/g,'乘').replace(/÷/g,'除以').replace(/\+/g,'加').replace(/−/g,'減').replace(/＝|=/g,'等於')
+   .replace(/□/g,'框框').replace(/○/g,'圓圈').replace(/＞/g,'大於').replace(/＜/g,'小於').replace(/…/g,'餘')
+   .replace(/[?？]/g,'？').replace(/[()（）]/g,' ').replace(/(\d),(?=\d{3})/g,'$1');
+  return t.replace(/\s+/g,' ').replace(/[，、]\s*([，。])/g,'$1').replace(/([？。])\s*[。，]/g,'$1').replace(/。+/g,'。');
+}
+let zhVoice=null;
+function pickVoice(){const vs=speechSynthesis.getVoices();zhVoice=vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_](HK|Hant)/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function stopSay(){try{speechSynthesis.cancel()}catch(e){}}
+function say(html){
+  if(!('speechSynthesis' in window)){alert('這個瀏覽器不能唸題目，請改用 Safari 或 Chrome。');return}
+  stopSay();const u=new SpeechSynthesisUtterance(speechText(html));u.lang=zhVoice?zhVoice.lang:'zh-TW';if(zhVoice)u.voice=zhVoice;u.rate=.85;speechSynthesis.speak(u);
+}
+
 /* ---------- 實體鍵盤 ---------- */
 document.addEventListener('keydown',e=>{
   if(view!=='play'||!P)return;
@@ -355,6 +382,6 @@ function showInstall(){
 
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
-if(location.hash==='#test')window.__mq={get P(){return P},check,ansText};
+if(location.hash==='#test')window.__mq={get P(){return P},check,ansText,speechText};
 showHome();
 })();
