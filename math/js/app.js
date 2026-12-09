@@ -125,7 +125,9 @@ function showWorld(g){
 
 /* ---------- 出題 ---------- */
 function gensFor(m,li){if(li===3)return m.gens;const L=m.gens.length;return m.gens.slice(Math.round(li*L/3),Math.round((li+1)*L/3))}
-function makeQ(gens,seen){let q,k=0;do{q=gens[Math.floor(Math.random()*gens.length)]();k++}while(k<12&&seen.has(q.q+(q.fig||'')));seen.add(q.q+(q.fig||''));return q}
+const MC_RATE=0.3;   // 約三分之一的填答題改成四選一
+function makeQ(gens,seen){let q,k=0;do{q=gens[Math.floor(Math.random()*gens.length)]();k++}while(k<12&&seen.has(q.q+(q.fig||'')));seen.add(q.q+(q.fig||''));
+  return q.a.t!=='mc'&&Math.random()<MC_RATE?U.toMC(q):q}
 function startLevel(g,mi,li){
   const w=world(g),m=w.maps[mi],gens=gensFor(m,li);const seen=new Set();
   P={mode:li===3?'boss':'level',g,mi,li,gens,seen,queue:[],idx:0,first:0,total:0,hearts:BOSS_HEARTS,hp:BOSS_HP,cleared:0,reviewFixed:0};

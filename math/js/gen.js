@@ -469,5 +469,41 @@ prism(){const b=R(3,12),h=2*R(1,6),H=R(3,15);if(Math.random()<.5)return {q:story
   const A=R(12,80);return {q:story(`一個柱體的底面積是 ${A} 平方公分，<br>高 ${H} 公分。`,'體積是幾立方公分？'),a:N(A*H,'立方公分'),e:`柱體體積 = 底面積 × 高<br>${A} × ${H} = <b>${A*H}</b> 立方公分`}},
 };
 
-window.MQ_GEN={g2,g3,g4,g5,g6,m258,m3697,mAll,util:{fr,frv,gcd,dec,simp,R,pick,shuffle}};
+/* ======================================================
+   把填答題改成四選一：錯誤選項取自常見錯誤
+   （忘記進位／借位差 10、差 1、小數點錯位、分子分母顛倒…）
+   ====================================================== */
+function toMC(q){
+  const a=q.a;let ok,cands=[];
+  const unit=u=>u?(u==='%'?'%':' '+u):'';
+  if(a.t==='num'){
+    const v=a.v,dp=(String(v).split('.')[1]||'').length,u=Math.pow(10,-dp);
+    const f=x=>parseFloat((+x).toFixed(dp+3));
+    const likely=[v+10*u,v-10*u,v+u,v-u];
+    if(v>=100*u)likely.push(v+100*u,v-100*u);
+    if(dp===0&&v>=12&&v%10){const r=+String(v).split('').reverse().join('');if(r!==v)likely.push(r)}
+    if(dp>0)likely.push(v*10,v/10);   // 小數題才放「小數點錯位」的選項
+    const more=[v+2*u,v-2*u,v+3*u,v+5*u];
+    cands=shuffle(likely).concat(shuffle(more)).map(f).filter(x=>x>=0&&Math.abs(x-v)>1e-9);
+    ok=dec(v)+unit(a.u);cands=cands.map(x=>dec(x)+unit(a.u));
+  }else if(a.t==='frac'){
+    const show=(n,d)=>(a.needMix?frv(n,d,{mix:true}):a.reduce?frv(n,d,{reduce:true,mix:a.mix}):(a.mix&&n>d?frv(n,d,{mix:true}):fr(n,d)))+unit(a.u);
+    const N=a.n,D=a.d,same=(n,d)=>n*D===N*d;
+    const list=shuffle([[N+1,D],[N-1,D],[N,D+1],[N,D-1],[D,N]]).concat(shuffle([[N+2,D],[N+D,D],[N,D+2]]));
+    ok=show(N,D);cands=list.filter(([n,d])=>n>0&&d>1&&!same(n,d)&&!(a.needMix&&(n<=d||n%d===0))).map(([n,d])=>show(n,d));
+  }else if(a.t==='multi'){
+    const txt=ps=>ps.map(p=>(p.pre?p.pre+' ':'')+p.v+(p.suf?' '+p.suf:'')).join(' ');
+    const tweak=(i,dv)=>a.parts.map((p,j)=>j===i?Object.assign({},p,{v:p.v+dv}):p);
+    const valid=ps=>ps.every(p=>p.v>=0&&!((p.suf==='分'||p.suf==='秒')&&p.v>=60)&&!(p.suf==='時'&&(p.v<1||p.v>23)));
+    const list=[];
+    a.parts.forEach((p,i)=>{const st=(p.suf==='分'||p.suf==='秒')&&p.v%5===0?5:1;list.push(tweak(i,st),tweak(i,-st),tweak(i,2*st))});
+    if(a.parts.length===2&&a.parts[0].v!==a.parts[1].v)list.push(a.parts.map((p,j)=>Object.assign({},p,{v:a.parts[1-j].v})));
+    ok=txt(a.parts);cands=shuffle(list).filter(valid).map(txt);
+  }else return q;
+  const w=[];cands.forEach(c=>{if(c!==ok&&w.indexOf(c)<0)w.push(c)});
+  if(w.length<3)return q;
+  return Object.assign({},q,{a:MC(ok,w.slice(0,3)),mcFrom:a.t});
+}
+
+window.MQ_GEN={g2,g3,g4,g5,g6,m258,m3697,mAll,util:{fr,frv,gcd,dec,simp,R,pick,shuffle,toMC}};
 })();
