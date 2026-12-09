@@ -45,5 +45,6 @@ study.js 新增：lesson（文法重點）/ input（打字作答：填空、翻�
 - 題目文字要寫成孩子讀得懂的：用 lead('做什麼')、story(情境短句用 <br> 分行, 問句)、calc/fill/conv/CQ 這幾個版型；一句只講一件事，二、三年級用生活用語；應用題答案用 N(v,'單位') 讓單位顯示在答案格旁
 - 數值題用圖像：pvFig([千,百,十,一]) 會在積木 blocks、錢幣 money（1000／100 元紙鈔、10／1 元硬幣）、定位板 chart 之間隨機換；fig 用 class "fig wide"
 - 兩個數的加減乘除計算題用直式：vcalc(a,'+|−|×',b) 靠右對齊（加減小數點對齊）、vdivq(被除數,除數) 用「厂」形；畫面 aria-hidden，另附 .sr 橫式給語音
+- 每題有「✏️ 計算紙」：底部滑出的格子紙 canvas（筆、紅筆、擦、清除、收起），換題自動清空、作答時自動收起
 - 每題有「🔊 唸題目」（speechSynthesis zh-TW），speechText() 會把分數、×÷、□○ 轉成口語
 - 改題型後一定跑 `node math/tools/check-gen.js`（每題型生 400 題檢查答案與判題）

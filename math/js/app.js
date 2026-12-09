@@ -177,15 +177,17 @@ function renderQ(){
     <div class="bar"><button class="bar-btn" id="bQuit" aria-label="離開">✕</button><div class="grow hud">${hud()}</div></div>
     ${top}
     <div class="qcard ${q.review?'rev':''}">
-      <div class="qtop">${q.review?'<span class="tag">📒 錯題再挑戰</span>':q.retry?'<span class="tag">🔁 再試一次</span>':'<span></span>'}<button class="say" id="bSay">🔊 唸題目</button></div>
+      <div class="qtop">${q.review?'<span class="tag">📒 錯題再挑戰</span>':q.retry?'<span class="tag">🔁 再試一次</span>':'<span></span>'}<span class="qtools"><button class="say" id="bScr">✏️ 計算紙</button><button class="say" id="bSay">🔊 唸題目</button></span></div>
       <div class="qtext">${q.q}</div>${q.fig?`<div class="qfig">${q.fig}</div>`:''}
       ${q.a.t==='mc'?`<div class="opts ${q.a.cmp?'cmp':''}">${q.a.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`:B.html}
     </div>
     ${q.a.t==='mc'?'':`<div class="pad">${['7','8','9','4','5','6','1','2','3','.','0','⌫'].map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')}
       ${B.n>1?'<button class="key next" data-k="next">下一格 ›</button>':''}<button class="key ok ${B.n>1?'':'full'}" data-k="ok">確定</button></div>`}
+    <div class="scratch" id="scr" aria-label="計算紙"><div class="sbar"><button data-t="pen" class="on">✏️ 筆</button><button data-t="red">🖍️ 紅筆</button><button data-t="erase">🧽 擦</button><button data-t="clear">🗑️ 清除</button><span class="grow"></span><button data-t="close" class="sclose">收起 ▾</button></div><canvas id="scv"></canvas></div>
     <div class="fb" id="fb"></div>
   </section>`;
   $('#bSay').onclick=()=>say(q.q);
+  setupScratch();
   $('#bQuit').onclick=()=>{if(confirm('要離開這一關嗎？這一關的進度不會保存。')){P=null;showWorld(cur.g)}};
   if(q.a.t==='mc')app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(P.done)return;b.classList.add('pick');submit(+b.dataset.i)});
   else{
@@ -210,6 +212,30 @@ function press(k){
 }
 function shake(){const c=app.querySelector('.qcard');if(!c)return;c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
 
+/* ---------- 計算紙（手指／觸控筆在格子紙上寫） ---------- */
+let SC=null;
+function setupScratch(){
+  const box=$('#scr'),cv=$('#scv'),btn=$('#bScr');if(!box)return;
+  SC={box,cv,ctx:cv.getContext('2d'),tool:'pen',sized:false,drawing:false,last:null};
+  btn.onclick=()=>{box.classList.contains('on')?closeScratch():openScratch()};
+  box.querySelectorAll('.sbar button').forEach(b=>b.onclick=()=>{const t=b.dataset.t;sfx.tap();
+    if(t==='close')return closeScratch();
+    if(t==='clear'){SC.ctx.clearRect(0,0,cv.width,cv.height);return}
+    SC.tool=t;box.querySelectorAll('.sbar button').forEach(x=>x.classList.toggle('on',x===b))});
+  const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);SC.drawing=true;SC.last=pos(e);dot(SC.last)};
+  cv.onpointermove=e=>{if(!SC.drawing)return;e.preventDefault();const p=pos(e);line(SC.last,p);SC.last=p};
+  cv.onpointerup=cv.onpointercancel=()=>{SC.drawing=false};
+}
+function penStyle(){const c=SC.ctx,dpr=window.devicePixelRatio||1;c.lineCap='round';c.lineJoin='round';
+  if(SC.tool==='erase'){c.globalCompositeOperation='destination-out';c.lineWidth=26*dpr}
+  else{c.globalCompositeOperation='source-over';c.lineWidth=3.5*dpr;c.strokeStyle=c.fillStyle=SC.tool==='red'?'#E0475E':getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#13223A'}}
+function line(a,b){const c=SC.ctx;penStyle();c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+function dot(a){const c=SC.ctx;penStyle();c.beginPath();c.arc(a[0],a[1],c.lineWidth/2,0,7);c.fill()}
+function openScratch(){if(!SC)return;SC.box.classList.add('on');$('#bScr').classList.add('on');
+  if(!SC.sized){const r=SC.cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;SC.cv.width=Math.round(r.width*dpr);SC.cv.height=Math.round(r.height*dpr);SC.sized=true}}
+function closeScratch(){if(!SC)return;SC.box.classList.remove('on');const b=$('#bScr');if(b)b.classList.remove('on')}
+
 /* ---------- 判斷對錯 ---------- */
 const num=s=>/^\d*\.?\d+$/.test(s)?parseFloat(s):null;
 const eq=(x,v)=>x!==null&&Math.abs(x-v)<1e-6;
@@ -230,6 +256,7 @@ function check(a,vals,choice){
   return true;
 }
 function submit(choice){
+  closeScratch();
   const q=P.q,ok=check(q.a,P.vals,choice);P.done=true;paint();
   const counts=!q.review&&!q.retry;
   if(counts){P.total++;if(ok)P.first++}
