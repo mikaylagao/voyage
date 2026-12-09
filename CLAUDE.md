@@ -51,3 +51,8 @@ study.js 新增：lesson（文法重點）/ input（打字作答：填空、翻�
 - 每題有「✏️ 計算紙」：底部滑出的格子紙 canvas（筆、紅筆、擦、清除、收起），換題自動清空、作答時自動收起
 - 每題有「🔊 唸題目」（speechSynthesis zh-TW），speechText() 會把分數、×÷、□○ 轉成口語
 - 改題型後一定跑 `node math/tools/check-gen.js`（每題型生 400 題檢查答案與判題）
+
+## 三上英語練習小幫手（sanshang/，獨立 PWA）
+- 由 claude.ai artifact「三上英語練習小幫手」搬過來：sanshang/index.html（單檔）＋ sanshang/audio/*.mp3（74 個發音檔，檔名 = 文字轉小寫、非英數字換成 _）
+- manifest.json、sw.js（CACHE 前綴 sanshang-en-，改檔要 +1；新增音檔要加進 FILES）、icon.svg / icon-180.png / icon-512.png
+- 存檔 localStorage 前綴 ww1:

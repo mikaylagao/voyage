@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff6b5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="三上英語">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>三上英語練習小幫手</title>
+<meta name="claude:search" content="國小三年級上學期英語練習 App，搭配康軒 Wonder World 1 的單字與句型（非官方）。孩子可以選單元，用單字卡聽發音，玩聽音選圖、拼字、句子排排看和字母大小寫配對，答對拿星星。手機直式、色彩活潑的兒童學習小遊戲。">
+<style>
+:root{--bg:#fff7ec;--card:#fff;--ink:#2b2a33;--mute:#7a7684;--pri:#ff6b5e;--sec:#16a3a0;--ok:#2eaf62;--line:#f0e2cf;--chip:#ffe9c9}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1b22;--card:#2a2833;--ink:#f4f1ea;--mute:#a9a4b5;--pri:#ff8377;--sec:#3fc6c2;--ok:#4fd187;--line:#3a3745;--chip:#3a3340}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+main{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header h1{font-size:22px;margin:4px 0 0}
+header p{margin:0 0 10px;color:var(--mute);font-size:13px}
+.row{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--chip);border-radius:999px;padding:8px 14px;font-size:15px;white-space:nowrap}
+.chip.on{background:var(--pri);color:#fff;font-weight:700}
+.tab{flex:none;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-size:15px;white-space:nowrap}
+.tab.on{border-color:var(--sec);color:var(--sec);font-weight:700}
+</style>
+<header>
+<h1>🌟 三上英語練習小幫手</h1>
+<p>搭配康軒 Wonder World 1 的單字與句型・非官方練習</p>
+<div class="row" id="units"></div>
+<div class="row" id="modes"></div>
+<div class="row" id="set" style="align-items:center"></div>
+</header>
+<style>
+#stage{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;min-height:340px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wcard,.opt{background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:12px 6px;text-align:center;width:100%}
+.wcard:active,.opt:active,.tile:active{transform:scale(.96)}
+.em{font-size:46px;line-height:1.2;display:block}
+.sw{display:block;width:54px;height:54px;border-radius:50%;margin:2px auto 6px;border:3px solid var(--line)}
+.en{font-weight:800;font-size:20px;display:block}
+.zh{color:var(--mute);font-size:14px;display:block}
+.sec{font-weight:700;margin:16px 0 8px}
+.sent{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.q{text-align:center;margin-bottom:14px}
+.big{font-size:64px;font-weight:800;line-height:1.2}
+.say{background:var(--sec);color:#fff;border-radius:999px;padding:10px 22px;font-weight:700;font-size:18px}
+.prog{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:8px}
+.slots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:50px;margin:12px 0}
+.slot{min-width:38px;height:46px;border-bottom:4px solid var(--line);font-size:26px;font-weight:800;text-align:center;line-height:42px;padding:0 4px}
+.slot.w{min-width:60px;font-size:20px}
+.slot.gap{border:0;min-width:14px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tile{background:var(--chip);border-radius:12px;min-width:46px;height:50px;padding:0 12px;font-size:22px;font-weight:800}
+.tile.used{visibility:hidden}
+.opt.good,.tile.good{border-color:var(--ok);background:var(--ok);color:#fff}
+.bad{animation:shake .3s;border-color:var(--pri)!important}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.msg{text-align:center;font-weight:700;min-height:28px;margin-top:12px}
+.end{text-align:center;padding:30px 0}
+.end .stars{font-size:54px}
+.go{background:var(--pri);color:#fff;border-radius:999px;padding:12px 28px;font-weight:800;font-size:18px;margin-top:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.col{display:grid;gap:8px}
+.opt.line{text-align:left;padding:12px 14px;font-weight:700;font-size:18px}
+.lab{font-size:14px;color:var(--sec);font-weight:700;margin-bottom:8px}
+.score{font-size:44px;font-weight:800}
+.note{color:var(--mute);font-size:13px;text-align:center;margin-top:14px}
+</style>
+<section id="stage"></section>
+<p class="note">點任何單字或 🔊 都能聽發音。聽不到聲音時，請把手機靜音鍵關掉、音量調大，再點一次 🔊。</p>
+</main>
+<script>
+const U=[
+{n:"Get Ready",t:"數字 1–5",w:[["one","一","1"],["two","二","2"],["three","三","3"],["four","四","4"],["five","五","5"]],
+ s:[["What's your name?","你叫什麼名字？"],["My name is Amy.","我的名字是 Amy。"]]},
+{n:"Unit 1",t:"年齡",w:[["six","六","6"],["seven","七","7"],["eight","八","8"],["nine","九","9"],["ten","十","10"]],
+ s:[["How old are you?","你幾歲？"],["I'm nine years old.","我九歲。"],["Thank you.","謝謝你。"],["You're welcome.","不客氣。"]]},
+{n:"Unit 2",t:"情緒與感覺",w:[["angry","生氣的","😠"],["happy","開心的","😄"],["sad","難過的","😢"],["hungry","餓的","🍽️"],["thirsty","渴的","🥤"]],
+ s:[["Are you hungry?","你餓了嗎？"],["Yes, I am.","是的，我餓了。"],["No, I'm not.","不，我不餓。"]]},
+{n:"Unit 3",t:"玩具",w:[["ball","球","⚽"],["car","車子","🚗"],["doll","洋娃娃","🪆"],["kite","風箏","🪁"],["robot","機器人","🤖"],["yo-yo","溜溜球","🪀"]],
+ s:[["What's this?","這是什麼？"],["It's a robot.","這是一個機器人。"],["Come here.","過來這裡。"],["I'm sorry.","對不起。"]]},
+{n:"Unit 4",t:"顏色",w:[["blue","藍色",0,"#2f7bf6"],["green","綠色",0,"#2eaf62"],["pink","粉紅色",0,"#ff8fc0"],["purple","紫色",0,"#8e5bd8"],["red","紅色",0,"#e8383b"],["yellow","黃色",0,"#ffd21f"]],
+ s:[["What color is it?","它是什麼顏色？"],["It's blue.","它是藍色的。"]]},
+{n:"Christmas",t:"聖誕節",w:[["Christmas tree","聖誕樹","🎄"],["Santa Claus","聖誕老人","🎅"],["snowman","雪人","⛄"],["star","星星","⭐"],["stocking","聖誕襪","🧦"]],
+ s:[["Merry Christmas!","聖誕快樂！"]]}
+];
+const M=[["cards","📖 單字卡"],["test","📝 評量練習"],["listen","👂 聽音選圖"],["spell","✏️ 拼字"],["sent","🧩 句子排排看"],["abc","🔤 字母配對"]];
+let u=0,m="cards",qs=[],qi=0,score=0,first=true;
+const $=id=>document.getElementById(id),stage=$("stage");
+const canSpeak="speechSynthesis" in window;
+function gs(k){try{return localStorage.getItem("ww1:"+k)}catch(e){return null}}
+function ss(k,v){try{localStorage.setItem("ww1:"+k,v)}catch(e){}}
+let rate=+gs("rate")||.8,vname=gs("voice")||"",vs=[];
+function voice(){return vs.find(v=>v.name==vname)||vs.find(v=>v.lang=="en-US")||vs[0]}
+let au=null;
+function speak(t){const k=t.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");try{if(!au)au=new Audio();au.pause();au.onerror=()=>tts(t);au.src="audio/"+k+".mp3";au.playbackRate=rate<.7?.75:rate>=1?1.15:1;const p=au.play();if(p&&p.catch)p.catch(()=>{})}catch(e){tts(t)}}
+function tts(t){if(!canSpeak)return;try{const s=new SpeechSynthesisUtterance(t);s.lang="en-US";s.rate=rate;const v=voice();if(v){s.voice=v;s.lang=v.lang}speechSynthesis.cancel();speechSynthesis.speak(s)}catch(e){}}
+function setUI(){const sp=[[.55,"🐢 慢"],[.8,"🙂 一般"],[1,"🐇 快"]];const cur=voice();
+ $("set").innerHTML=`<span class="zh" style="flex:none">發音</span>`+sp.map(x=>`<button class="tab ${rate==x[0]?"on":""}" data-r="${x[0]}">${x[1]}</button>`).join("")+(false?`<select id="vsel" style="flex:none;font:inherit;font-size:15px;padding:8px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);max-width:200px">`+vs.map(v=>`<option value="${v.name}" ${cur&&v.name==cur.name?"selected":""}>${v.name}（${v.lang.slice(-2)=="GB"?"英式":v.lang.slice(-2)=="US"?"美式":v.lang}）</option>`).join("")+`</select>`:"")}
+function loadV(){try{vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){vs=[]}setUI()}
+$("set").onclick=e=>{const b=e.target.closest("[data-r]");if(b){rate=+b.dataset.r;ss("rate",rate);setUI();speak("Thank you.")}};
+$("set").onchange=e=>{if(e.target.id=="vsel"){vname=e.target.value;ss("voice",vname);speak("How are you?")}};
+setUI();if(canSpeak){loadV();try{speechSynthesis.onvoiceschanged=loadV}catch(e){}}
+function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function pic(w){return w[3]?`<span class="sw" style="background:${w[3]}"></span>`:`<span class="em">${w[2]}</span>`}
+function load(k){try{return +localStorage.getItem("ww1:"+k)||0}catch(e){return 0}}
+function save(k,v){try{if(v>load(k))localStorage.setItem("ww1:"+k,v)}catch(e){}}
+function nav(){
+ $("units").innerHTML=U.map((x,i)=>`<button class="chip ${i==u?"on":""}" data-u="${i}">${x.n}・${x.t}</button>`).join("");
+ $("modes").innerHTML=M.map(x=>{const st=load((x[0]=="abc"?"abc":u)+":"+x[0]);return `<button class="tab ${x[0]==m?"on":""}" data-m="${x[0]}">${x[1]}${st?" "+"⭐".repeat(st):""}</button>`}).join("");
+}
+$("units").onclick=e=>{const b=e.target.closest("[data-u]");if(b){u=+b.dataset.u;start()}};
+$("modes").onclick=e=>{const b=e.target.closest("[data-m]");if(b){m=b.dataset.m;start()}};
+function start(){
+ nav();qi=0;score=0;const un=U[u];
+ if(m=="cards")return cards();
+ if(m=="listen"||m=="spell")qs=shuf(un.w).slice(0,5);
+ if(m=="sent")qs=shuf(un.s);
+ if(m=="abc")qs=shuf("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")).slice(0,8);
+ if(m=="test")qs=buildTest();
+ ask();
+}
+function cards(){
+ const un=U[u];
+ stage.innerHTML=`<div class="grid">`+un.w.map((w,i)=>`<button class="wcard" data-s="${w[0]}">${pic(w)}<span class="en">${w[0]}</span><span class="zh">${w[1]}</span></button>`).join("")+`</div><div class="sec">💬 句型</div>`+un.s.map(s=>`<button class="sent" data-s="${s[0].replace(/"/g,"&quot;")}"><span class="en">🔊 ${s[0]}</span><span class="zh">${s[1]}</span></button>`).join("");
+}
+stage.addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b)speak(b.dataset.s)});
+function head(){return `<div class="prog"><span>第 ${qi+1} / ${qs.length} 題</span><span>答對 ${score}</span></div>`}
+function ask(){
+ if(qi>=qs.length)return end();
+ first=true;const q=qs[qi],un=U[u];
+ if(m=="test")return askT(q);
+ if(m=="listen"){
+  const opts=shuf([q,...shuf(un.w.filter(w=>w!=q)).slice(0,3)]);
+  stage.innerHTML=head()+`<div class="q"><button class="say" data-s="${q[0]}">🔊 聽一聽</button><div class="zh">聽到的是哪一個？</div></div><div class="grid">`+opts.map(w=>`<button class="opt" data-a="${w[0]}">${pic(w)}<span class="zh">${w[1]}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  speak(q[0]);pick(q[0]);
+ }else if(m=="abc"){
+  const low=Math.random()<.5,show=low?q.toLowerCase():q,ans=low?q:q.toLowerCase();
+  const pool=shuf("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").filter(c=>c!=q)).slice(0,3).map(c=>low?c:c.toLowerCase());
+  stage.innerHTML=head()+`<div class="q"><div class="big">${show}</div><button class="say" data-s="${q.toLowerCase()}">🔊</button><div class="zh">找出它的${low?"大寫":"小寫"}</div></div><div class="grid">`+shuf([ans,...pool]).map(c=>`<button class="opt" data-a="${c}"><span class="big" style="font-size:44px">${c}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  pick(ans);
+ }else{
+  const isS=m=="sent",text=q[0];
+  const parts=isS?text.split(" "):text.split("");
+  const need=parts.map((p,i)=>({p,i})).filter(x=>isS||!/[ -]/.test(x.p));
+  stage.innerHTML=head()+`<div class="q">${isS?"":pic(q)}<div class="en">${q[1]}</div><div class="zh">${isS?"把單字排成正確的句子":"點字母把單字拼出來"}</div></div><div class="slots">`+parts.map((p,i)=>(!isS&&/[ -]/.test(p))?`<span class="slot gap">${p==" "?"":p}</span>`:`<span class="slot ${isS?"w":""}" id="sl${i}"></span>`).join("")+`</div><div class="tiles">`+shuf(need).map(x=>`<button class="tile" data-t="${x.p.replace(/"/g,"&quot;")}">${x.p}</button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  let k=0;
+  stage.querySelector(".tiles").onclick=e=>{
+   const b=e.target.closest(".tile");if(!b||k>=need.length)return;
+   if(b.dataset.t==need[k].p){$("sl"+need[k].i).textContent=need[k].p;b.classList.add("used");k++;
+    if(k==need.length){speak(text);done()}
+   }else{first=false;b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");$("msg").textContent="再想想看 🤔"}
+  };
+ }
+}
+function pick(ans){
+ let lock=false;
+ stage.querySelector(".grid").onclick=e=>{
+  const b=e.target.closest(".opt");if(!b||lock)return;
+  if(b.dataset.a==ans){lock=true;b.classList.add("good");done()}
+  else{first=false;b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");$("msg").textContent="再試一次 🤔"}
+ };
+}
+function done(){
+ if(first)score++;
+ $("msg").textContent=first?"答對了！🎉":"完成了 👍";
+ setTimeout(()=>{qi++;ask()},1100);
+}
+function end(){
+ if(m=="test")return endT();
+ const r=score/qs.length,st=r>=.99?3:r>=.6?2:1;
+ save((m=="abc"?"abc":u)+":"+m,st);nav();
+ stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了！全部答對":st==2?"很不錯！再挑戰一次":"加油！多練習幾次"}</div><div class="zh">一次就答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再玩一次</button></div>`;
+ $("again").onclick=start;
+}
+const X=[
+{cz:[["What's your ___?","name",["old","color"]],["My ___ is Amy.","name",["old","this"]]],qa:[["What's your name?","My name is Amy."]]},
+{tp:"I'm ___ years old.",cz:[["How ___ are you?","old",["name","color"]],["I'm nine ___ old.","years",["name","color"]]],qa:[["How old are you?","I'm nine years old."],["Thank you.","You're welcome."]]},
+{tp:"I'm ___.",cz:[["___ you hungry?","Are",["How","What"]],["Yes, I ___.","am",["are","is"]],["No, I'm ___.","not",["am","no"]]],qa:[["Are you hungry?","Yes, I am."]]},
+{tp:"It's a ___.",cz:[["___ this?","What's",["How","Are"]],["It's ___ robot.","a",["am","is"]]],qa:[["What's this?","It's a robot."]]},
+{tp:"It's ___.",cz:[["What ___ is it?","color",["old","name"]],["___ blue.","It's",["I'm","Are"]]],qa:[["What color is it?","It's blue."]]},
+{cz:[["___ Christmas!","Merry",["Sorry","Thirsty"]]],qa:[]}
+];
+const ANS=["My name is Amy.","I'm nine years old.","You're welcome.","Yes, I am.","It's a robot.","It's blue."];
+let wrong=[];
+function buildTest(){
+ wrong=[];const un=U[u],x=X[u],W=un.w,L=[],AB="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+ const o3=w=>shuf([w,...shuf(W.filter(v=>v!=w)).slice(0,2)]);
+ const qaO=p=>shuf([p[1],...shuf(ANS.filter(a=>a!=p[1]&&!(p[0]=="What's this?"&&a=="It's blue."))).slice(0,2)]).map(a=>({h:a,ok:a==p[1]}));
+ shuf(W).slice(0,3).forEach(w=>L.push({sec:"聽力｜聽單字，選出正確的圖",say:w[0],grid:1,opts:o3(w).map(v=>({h:pic(v),ok:v==w})),rev:`🔊 ${w[0]}（${w[1]}）`}));
+ x.qa.slice(0,1).forEach(p=>L.push({sec:"聽力｜聽問句，選出適合的回答",say:p[0],opts:qaO(p),rev:`${p[0]} → ${p[1]}`}));
+ shuf(W).slice(0,2).forEach(w=>L.push({sec:"看圖，選出正確的單字",q:pic(w),opts:o3(w).map(v=>({h:v[0],ok:v==w})),rev:`${w[1]} → ${w[0]}`}));
+ if(x.tp)shuf(W).slice(0,2).forEach(w=>{const f=v=>x.tp.replace("___",v[0]);L.push({sec:"看圖，選出正確的句子",q:pic(w),opts:o3(w).map(v=>({h:f(v),ok:v==w})),rev:`${w[1]} → ${f(w)}`})});
+ x.qa.slice(1).forEach(p=>L.push({sec:"讀一讀，選出適合的回答",q:`<div class="en">${p[0]}</div>`,opts:qaO(p),rev:`${p[0]} → ${p[1]}`}));
+ shuf(x.cz).slice(0,2).forEach(c=>L.push({sec:"填空｜選出正確的字",q:`<div class="en">${c[0]}</div>`,opts:shuf([c[1],...c[2]]).map(a=>({h:a,ok:a==c[1]})),rev:c[0].replace("___",c[1])}));
+ while(L.length<10){const i=Math.random()*24|0,low=Math.random()<.5,f=c=>low?c.toLowerCase():c,a=AB[i+2];
+  const d=shuf(AB.split("").filter(c=>c!=a&&c!=AB[i]&&c!=AB[i+1])).slice(0,2);
+  L.push({sec:"字母｜選出下一個字母",q:`<div class="big" style="font-size:44px">${f(AB[i])} ${f(AB[i+1])} ＿</div>`,grid:1,opts:shuf([a,...d]).map(c=>({h:`<span class="big" style="font-size:36px">${f(c)}</span>`,ok:c==a})),rev:`${f(AB[i])} ${f(AB[i+1])} ${f(a)}`})}
+ return L.slice(0,10);
+}
+function askT(q){
+ stage.innerHTML=head()+`<div class="lab">${q.sec}</div><div class="q">${q.say?`<button class="say" data-s="${q.say}">🔊 聽一聽</button>`:q.q}</div><div id="ops" class="${q.grid?"grid3":"col"}">`+q.opts.map((o,i)=>`<button class="opt ${q.grid?"":"line"}" data-i="${i}">${o.h}</button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+ if(q.say)speak(q.say);
+ let lock=false;
+ $("ops").onclick=e=>{const b=e.target.closest(".opt");if(!b||lock)return;lock=true;const o=q.opts[+b.dataset.i];
+  if(o.ok){score++;b.classList.add("good");$("msg").textContent="答對了！🎉"}
+  else{b.classList.add("bad");wrong.push(q.rev);$("ops").children[q.opts.findIndex(z=>z.ok)].classList.add("good");$("msg").textContent="綠色的才是正確答案"}
+  setTimeout(()=>{qi++;ask()},o.ok?900:2000)};
+}
+function endT(){
+ const pts=Math.round(score/qs.length*100),st=pts>=90?3:pts>=60?2:1;
+ save(u+":test",st);nav();
+ stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="score">${pts} 分</div><div class="zh">${U[u].n}・答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再考一次</button></div>`+(wrong.length?`<div class="sec">📌 要再複習的題目</div>`+wrong.map(r=>`<div class="sent">${r}</div>`).join(""):"");
+ $("again").onclick=start;
+}
+start();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
