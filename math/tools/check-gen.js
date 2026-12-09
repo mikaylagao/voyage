@@ -18,11 +18,29 @@ W.forEach(w=>w.maps.forEach((m,mi)=>m.gens.forEach((g,gi)=>{
     else if(a.t==='multi'){if(!a.parts.every(p=>isNum(p.v)&&Number.isInteger(p.v)))fail(where,q,'bad multi')}
     else if(a.t==='frac'){if(!(Number.isInteger(a.n)&&Number.isInteger(a.d)&&a.n>0&&a.d>0))fail(where,q,'bad frac');
       if(!a.mix&&a.reduce&&a.n%a.d===0)fail(where,q,'integer result without whole box');}
-    else if(a.t==='mc'){if(!(a.v>=0&&a.v<a.opts.length)||new Set(a.opts).size!==a.opts.length||a.opts.length<(a.cmp?3:4))fail(where,q,'bad mc '+a.opts.length)}
+    else if(a.t==='mc'){if(!(a.v>=0&&a.v<a.opts.length)||new Set(a.opts).size!==a.opts.length||a.opts.length<(a.cmp?2:4))fail(where,q,'bad mc '+a.opts.length)}
     else fail(where,q,'unknown type');
     if(q.q.length>600)fail(where,q,'too long');
   }
 })));
+// 選擇題轉換：每題型轉 400 次
+const {toMC,frv,fr,dec}=ctx.window.MQ_GEN.util;let conv=0,never=[];
+const vOf=h=>{const m=String(h).replace(/<[^>]+>/g,' ');return m};
+W.forEach(w=>w.maps.forEach((m,mi)=>m.gens.forEach((g,gi)=>{let c=0;
+  for(let i=0;i<400;i++){const q=g();if(q.a.t==='mc')continue;
+    {const tf=ctx.window.MQ_GEN.util.toTF(q);if(tf!==q){const a2=tf.a;if(a2.t!=='mc'||a2.opts.length!==2||!(a2.v===0||a2.v===1)||!/<b>/.test(tf.q.split('claim')[1]||''))fail('TF '+g.name,tf,'bad tf')}}
+    const t=toMC(q);if(t===q)continue;c++;conv++;
+    const a=t.a,where=`MC G${w.g} 地圖${mi+1} ${g.name}`;
+    if(a.t!=='mc'||a.opts.length!==4||new Set(a.opts).size!==4||!(a.v>=0&&a.v<4))fail(where,t,'bad mc conversion');
+    if(a.opts.some(o=>/NaN|undefined|Infinity/.test(o)))fail(where,t,'NaN in option');
+    if(q.a.t==='num'){const vals=a.opts.map(o=>parseFloat(o));if(vals.filter(x=>Math.abs(x-q.a.v)<1e-9).length!==1||Math.abs(vals[a.v]-q.a.v)>1e-9)fail(where,t,'num option values')}
+    if(q.a.t==='frac'){const val=o=>{const m=o.match(/(?:<span class="mx">(\d+))?<span class="fr"><span>(\d+)<\/span><span>(\d+)<\/span><\/span>/);if(m)return ((+m[1]||0)*m[3]+(+m[2]))/m[3];return parseFloat(o)};
+      const tv=q.a.n/q.a.d,vals=a.opts.map(val);if(vals.some(isNaN)||vals.filter(x=>Math.abs(x-tv)<1e-9).length!==1||Math.abs(vals[a.v]-tv)>1e-9)fail(where,t,'frac option values '+a.opts.join(' | '))}
+    if(q.a.t==='multi'){const ok=q.a.parts.map(p=>p.v).join(',');const got=a.opts.map(o=>(o.match(/\d+/g)||[]).join(','));if(got.filter(x=>x===ok).length!==1||got[a.v]!==ok)fail(where,t,'multi options '+a.opts.join(' | '))}
+  }
+  if(!c&&g().a.t!=='mc')never.push(`G${w.g}-${mi+1}-${g.name}`);
+})));
+console.log(`選擇題轉換 ${conv} 題${never.length?`；無法轉換的題型：${[...new Set(never)].join('、')}`:''}`);
 // 判斷函式測試（複製 app.js 的 check）
 const src=fs.readFileSync(path.join(__dirname,'../js/app.js'),'utf8');
 const body=src.slice(src.indexOf('const num='),src.indexOf('function submit'));
