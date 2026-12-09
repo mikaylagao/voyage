@@ -18,7 +18,7 @@ W.forEach(w=>w.maps.forEach((m,mi)=>m.gens.forEach((g,gi)=>{
     else if(a.t==='multi'){if(!a.parts.every(p=>isNum(p.v)&&Number.isInteger(p.v)))fail(where,q,'bad multi')}
     else if(a.t==='frac'){if(!(Number.isInteger(a.n)&&Number.isInteger(a.d)&&a.n>0&&a.d>0))fail(where,q,'bad frac');
       if(!a.mix&&a.reduce&&a.n%a.d===0)fail(where,q,'integer result without whole box');}
-    else if(a.t==='mc'){if(!(a.v>=0&&a.v<a.opts.length)||new Set(a.opts).size!==a.opts.length||a.opts.length<(a.cmp?3:4))fail(where,q,'bad mc '+a.opts.length)}
+    else if(a.t==='mc'){if(!(a.v>=0&&a.v<a.opts.length)||new Set(a.opts).size!==a.opts.length||a.opts.length<(a.cmp?2:4))fail(where,q,'bad mc '+a.opts.length)}
     else fail(where,q,'unknown type');
     if(q.q.length>600)fail(where,q,'too long');
   }
@@ -27,7 +27,9 @@ W.forEach(w=>w.maps.forEach((m,mi)=>m.gens.forEach((g,gi)=>{
 const {toMC,frv,fr,dec}=ctx.window.MQ_GEN.util;let conv=0,never=[];
 const vOf=h=>{const m=String(h).replace(/<[^>]+>/g,' ');return m};
 W.forEach(w=>w.maps.forEach((m,mi)=>m.gens.forEach((g,gi)=>{let c=0;
-  for(let i=0;i<400;i++){const q=g();if(q.a.t==='mc')continue;const t=toMC(q);if(t===q)continue;c++;conv++;
+  for(let i=0;i<400;i++){const q=g();if(q.a.t==='mc')continue;
+    {const tf=ctx.window.MQ_GEN.util.toTF(q);if(tf!==q){const a2=tf.a;if(a2.t!=='mc'||a2.opts.length!==2||!(a2.v===0||a2.v===1)||!/<b>/.test(tf.q.split('claim')[1]||''))fail('TF '+g.name,tf,'bad tf')}}
+    const t=toMC(q);if(t===q)continue;c++;conv++;
     const a=t.a,where=`MC G${w.g} 地圖${mi+1} ${g.name}`;
     if(a.t!=='mc'||a.opts.length!==4||new Set(a.opts).size!==4||!(a.v>=0&&a.v<4))fail(where,t,'bad mc conversion');
     if(a.opts.some(o=>/NaN|undefined|Infinity/.test(o)))fail(where,t,'NaN in option');

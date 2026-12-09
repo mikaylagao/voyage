@@ -125,9 +125,11 @@ function showWorld(g){
 
 /* ---------- 出題 ---------- */
 function gensFor(m,li){if(li===3)return m.gens;const L=m.gens.length;return m.gens.slice(Math.round(li*L/3),Math.round((li+1)*L/3))}
-const MC_RATE=0.3;   // 約三分之一的填答題改成四選一
+const MC_RATE=0.25, TF_RATE=0.12;   // 部分填答題改成四選一或判斷對錯
 function makeQ(gens,seen){let q,k=0;do{q=gens[Math.floor(Math.random()*gens.length)]();k++}while(k<12&&seen.has(q.q+(q.fig||'')));seen.add(q.q+(q.fig||''));
-  return q.a.t!=='mc'&&Math.random()<MC_RATE?U.toMC(q):q}
+  if(q.a.t==='mc')return q;const r=Math.random();
+  if(r<TF_RATE){const t=U.toTF(q);if(t!==q)return t}
+  return r<TF_RATE+MC_RATE?U.toMC(q):q}
 function startLevel(g,mi,li){
   const w=world(g),m=w.maps[mi],gens=gensFor(m,li);const seen=new Set();
   P={mode:li===3?'boss':'level',g,mi,li,gens,seen,queue:[],idx:0,first:0,total:0,hearts:BOSS_HEARTS,hp:BOSS_HP,cleared:0,reviewFixed:0};
@@ -181,7 +183,7 @@ function renderQ(){
     <div class="qcard ${q.review?'rev':''}">
       <div class="qtop">${q.review?'<span class="tag">📒 錯題再挑戰</span>':q.retry?'<span class="tag">🔁 再試一次</span>':'<span></span>'}<span class="qtools"><button class="say" id="bScr">✏️ 計算紙</button><button class="say" id="bSay">🔊 唸題目</button></span></div>
       <div class="qtext">${q.q}</div>${q.fig?`<div class="qfig">${q.fig}</div>`:''}
-      ${q.a.t==='mc'?`<div class="opts ${q.a.cmp?'cmp':''}">${q.a.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`:B.html}
+      ${q.a.t==='mc'?`<div class="opts ${q.a.cmp?'cmp':''} ${q.a.cmp&&q.a.opts.length===4?'c4':''} ${q.a.cmp&&q.a.opts.length===2?'c2':''}">${q.a.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`:B.html}
     </div>
     ${q.a.t==='mc'?'':`<div class="pad">${['7','8','9','4','5','6','1','2','3','.','0','⌫'].map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')}
       ${B.n>1?'<button class="key next" data-k="next">下一格 ›</button>':''}<button class="key ok ${B.n>1?'':'full'}" data-k="ok">確定</button></div>`}

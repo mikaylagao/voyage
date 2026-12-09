@@ -204,10 +204,15 @@ miss(){const t=R(0,2);const a=R(20,500),b=R(10,400);
   if(t===0)return {q:fill(`□ + ${b} = ${a+b}`),a:N(a),e:`想一想：多少加 ${b} 會變成 ${a+b}？<br>${a+b} − ${b} = <b>${a}</b>`};
   if(t===1)return {q:fill(`${a+b} − □ = ${a}`),a:N(b),e:`想一想：${a+b} 拿走多少，會剩 ${a}？<br>${a+b} − ${a} = <b>${b}</b>`};
   return {q:fill(`□ − ${b} = ${a}`),a:N(a+b),e:`想一想：多少拿走 ${b}，會剩 ${a}？<br>${a} + ${b} = <b>${a+b}</b>`}},
-word(){const [p,q2]=two();const t=R(0,2);
+word(){const [p,q2]=two();const t=R(0,7);
   if(t===0){const a=R(25,400),b=R(15,300);return {q:story(`${p}有 ${a} 張貼紙。<br>${q2}又送他 ${b} 張。`,`${p}現在有幾張？`),a:N(a+b,'張'),e:`原來的加上送的：<br>${a} + ${b} = <b>${a+b}</b> 張`}}
   if(t===1){const a=R(100,800),b=R(20,a-10);return {q:story(`果園採了 ${a} 顆橘子，<br>賣掉 ${b} 顆。`,'還剩幾顆？'),a:N(a-b,'顆'),e:`原來的減掉賣掉的：<br>${a} − ${b} = <b>${a-b}</b> 顆`}}
-  const a=R(150,900),b=R(50,a-20);return {q:story(`${p}跳繩跳了 ${a} 下，<br>${q2}跳了 ${b} 下。`,`${p}比${q2}多跳幾下？`),a:N(a-b,'下'),e:`問「多幾下」，用大的減小的：<br>${a} − ${b} = <b>${a-b}</b> 下`}},
+  if(t===2){const a=R(150,900),b=R(50,a-20);return {q:story(`${p}跳繩跳了 ${a} 下，<br>${q2}跳了 ${b} 下。`,`${p}比${q2}多跳幾下？`),a:N(a-b,'下'),e:`問「多幾下」，用大的減小的：<br>${a} − ${b} = <b>${a-b}</b> 下`}}
+  if(t===3){const a=R(200,900),b=R(30,a-50);return {q:story(`圖書館有 ${a} 本故事書，<br>今天借出去 ${b} 本。`,'圖書館還有幾本？'),a:N(a-b,'本'),e:`借出去是變少：<br>${a} − ${b} = <b>${a-b}</b> 本`}}
+  if(t===4){const a=R(12,45),b=R(5,30);return {q:story(`校車上有 ${a} 位小朋友，<br>到下一站又上來 ${b} 位。`,'現在車上有幾位？'),a:N(a+b,'位'),e:`又上來是變多：<br>${a} + ${b} = <b>${a+b}</b> 位`}}
+  if(t===5){const a=R(150,900),b=R(25,a-20);return {q:story(`${p}的存錢筒有 ${a} 元，<br>買文具花了 ${b} 元。`,'還剩多少元？'),a:N(a-b,'元'),e:`花掉是變少：<br>${a} − ${b} = <b>${a-b}</b> 元`}}
+  if(t===6){const a=R(40,500),b=R(10,300);return {q:story(`${p}收集了 ${a} 張卡片，<br>${q2}比${p}多 ${b} 張。`,`${q2}有幾張？`),a:N(a+b,'張'),e:`「比${p}多」，就是${p}的張數再加 ${b}：<br>${a} + ${b} = <b>${a+b}</b> 張`}}
+  const a=R(60,600),b=R(10,a-20);return {q:story(`${p}拍了 ${a} 張照片，<br>${q2}比${p}少 ${b} 張。`,`${q2}拍了幾張？`),a:N(a-b,'張'),e:`「比${p}少」，就是${p}的張數再減 ${b}：<br>${a} − ${b} = <b>${a-b}</b> 張`}},
 };
 /* 乘法（依乘法表） */
 function mulGens(T){return {
@@ -252,8 +257,13 @@ place(){if(Math.random()<.5){const a=R(1,9),b=R(0,9),c=R(0,9),d=R(0,9);const v=a
 add(){const a=R(1200,6000),b=R(800,9999-a);return {q:vcalc(a,'+',b),a:N(a+b),e:`位數對齊，從個位加起，滿 10 進 1。<br>答案是 <b>${a+b}</b>`}},
 sub(){const a=R(2000,9999),b=R(500,a-100);return {q:vcalc(a,'−',b),a:N(a-b),e:`位數對齊，從個位減起，不夠減就跟前一位借 1。<br>答案是 <b>${a-b}</b>`}},
 cmp(){const a=R(1000,9999),b=Math.random()<.5?Math.floor(a/1000)*1000+R(0,999):R(1000,9999);return {q:CQ(`${a} ○ ${b}`),a:CMP(a,b),e:`先比千位，一樣再比百位、十位、個位。`}},
-word(){const t=R(0,1);if(t===0){const a=R(1500,5000),b=R(300,2500);return {q:story(`圖書館本來有 ${a} 本書，<br>今年又買了 ${b} 本。`,'現在一共有幾本？'),a:N(a+b,'本'),e:`本來的加上新買的：<br>${a} + ${b} = <b>${a+b}</b> 本`}}
-  const a=R(3000,9000),b=R(800,2800);return {q:story(`一台腳踏車賣 ${a} 元，<br>${nm()}存了 ${b} 元。`,'還差多少元？'),a:N(a-b,'元'),e:`「還差多少」用減法：<br>${a} − ${b} = <b>${a-b}</b> 元`}},
+word(){const t=R(0,5);const [p,q2]=two();
+  if(t===0){const a=R(1500,5000),b=R(300,2500);return {q:story(`圖書館本來有 ${a} 本書，<br>今年又買了 ${b} 本。`,'現在一共有幾本？'),a:N(a+b,'本'),e:`本來的加上新買的：<br>${a} + ${b} = <b>${a+b}</b> 本`}}
+  if(t===1){const a=R(3000,9000),b=R(800,2800);return {q:story(`一台腳踏車賣 ${a} 元，<br>${p}存了 ${b} 元。`,'還差多少元？'),a:N(a-b,'元'),e:`「還差多少」用減法：<br>${a} − ${b} = <b>${a-b}</b> 元`}}
+  if(t===2){const a=R(1200,4000),b=R(800,3500);return {q:story(`運動會上午賣出 ${a} 瓶水，<br>下午又賣出 ${b} 瓶。`,'這一天一共賣出幾瓶？'),a:N(a+b,'瓶'),e:`上午加下午：<br>${a} + ${b} = <b>${a+b}</b> 瓶`}}
+  if(t===3){const a=R(1500,6000),b=R(200,1400);return {q:story(`農場有 ${a} 隻雞，<br>鴨比雞少 ${b} 隻。`,'鴨有幾隻？'),a:N(a-b,'隻'),e:`「比雞少」，用雞的數量減 ${b}：<br>${a} − ${b} = <b>${a-b}</b> 隻`}}
+  if(t===4){const a=R(1000,5000),b=R(300,3000);return {q:story(`${p}的存錢筒有 ${a} 元，<br>${q2}比${p}多 ${b} 元。`,`${q2}有多少元？`),a:N(a+b,'元'),e:`「比${p}多」，用${p}的錢加 ${b}：<br>${a} + ${b} = <b>${a+b}</b> 元`}}
+  const a=R(1200,3000),b=R(300,a-200);return {q:story(`一本書有 ${a} 頁，<br>${p}已經看了 ${b} 頁。`,'還有幾頁沒看？'),a:N(a-b,'頁'),e:`全部減掉看過的：<br>${a} − ${b} = <b>${a-b}</b> 頁`}},
 miss(){const a=R(1000,5000),b=R(500,4000);return Math.random()<.5?{q:fill(`□ + ${b} = ${a+b}`),a:N(a),e:`□ = ${a+b} − ${b} = <b>${a}</b>`}:{q:fill(`${a+b} − □ = ${a}`),a:N(b),e:`□ = ${a+b} − ${a} = <b>${b}</b>`}},
 m21(){const a=R(12,99),b=R(2,9);return {q:vcalc(a,'×',b),a:N(a*b),e:`拆開來算：${Math.floor(a/10)*10} × ${b} = ${Math.floor(a/10)*10*b}，${a%10} × ${b} = ${a%10*b}。<br>合起來：<b>${a*b}</b>`}},
 m31(){const a=R(102,999),b=R(2,9);return {q:vcalc(a,'×',b),a:N(a*b),e:`從個位乘起，有進位要記得加上去。<br>答案是 <b>${a*b}</b>`}},
@@ -470,6 +480,95 @@ prism(){const b=R(3,12),h=2*R(1,6),H=R(3,15);if(Math.random()<.5)return {q:story
 };
 
 /* ======================================================
+   評量常見題型（題目原創，只借用題型）：
+   數字卡、估估看、填運算符號、選出正確的算式、價目表、
+   找一樣大的分數、和哪個算式一樣；另有 toTF() 把題目改成判斷對錯
+   ====================================================== */
+const SHOP=[['🍎','蘋果'],['🧃','果汁'],['✏️','鉛筆'],['📒','筆記本'],['🍙','飯糰'],['🍪','餅乾'],['🧸','小熊'],['⚽','足球'],['🖍️','蠟筆'],['🥛','牛奶'],['🎈','氣球'],['🧩','拼圖'],['🍦','冰淇淋'],['🎒','書包']];
+function priceFig(items){ // [[emoji,name,price],...]
+  let s='';items.forEach(([em,nm0,pr],i)=>{const x=4+i*84;
+    s+=`<g transform="translate(${x},4)"><rect width="78" height="96" rx="12" class="f-card"/><text x="39" y="40" text-anchor="middle" font-size="30">${em}</text><text x="39" y="64" text-anchor="middle" class="f-lbl s">${nm0}</text><rect x="9" y="70" width="60" height="22" rx="11" class="f-tag"/><text x="39" y="86" text-anchor="middle" class="f-mtxt s">${pr} 元</text></g>`});
+  return `<svg class="fig wide" viewBox="0 0 ${4+items.length*84} 104" role="img" aria-hidden="true">${s}</svg>`;
+}
+function shopGen(lo,hi,mult){return function shop(){
+  const its=shuffle(SHOP).slice(0,4).map(([e,n])=>[e,n,R(lo,hi)]);
+  const [A,B]=shuffle(its);const t=R(0,mult?4:2);const fig=priceFig(its);const who=nm();
+  if(t===0)return {q:lead('看價目表')+`<div class="ask">買 1 個${A[1]}和 1 個${B[1]}，<br>一共要多少元？</div>`,fig,a:N(A[2]+B[2],'元'),e:`${A[1]} ${A[2]} 元，${B[1]} ${B[2]} 元。<br>${A[2]} + ${B[2]} = <b>${A[2]+B[2]}</b> 元`};
+  if(t===1){const pay=A[2]<100?100:Math.ceil((A[2]+1)/100)*100;return {q:lead('看價目表')+`<div class="ask">${who}拿 ${pay} 元買 1 個${A[1]}，<br>要找回多少元？</div>`,fig,a:N(pay-A[2],'元'),e:`${pay} − ${A[2]} = <b>${pay-A[2]}</b> 元`}}
+  if(t===2){if(A[2]===B[2])return shop();const [H,L]=A[2]>B[2]?[A,B]:[B,A];return {q:lead('看價目表')+`<div class="ask">${H[1]}比${L[1]}貴多少元？</div>`,fig,a:N(H[2]-L[2],'元'),e:`比貴多少，用大的減小的：<br>${H[2]} − ${L[2]} = <b>${H[2]-L[2]}</b> 元`}}
+  const k=R(2,mult===2?9:5);
+  if(t===3)return {q:lead('看價目表')+`<div class="ask">買 ${k} 個${A[1]}，要多少元？</div>`,fig,a:N(A[2]*k,'元'),e:`${A[2]} × ${k} = <b>${A[2]*k}</b> 元`};
+  return {q:lead('看價目表')+`<div class="ask">買 ${k} 個${A[1]}和 1 個${B[1]}，<br>一共要多少元？</div>`,fig,a:N(A[2]*k+B[2],'元'),e:`先算 ${k} 個${A[1]}：${A[2]} × ${k} = ${A[2]*k}<br>再加${B[1]}：${A[2]*k} + ${B[2]} = <b>${A[2]*k+B[2]}</b> 元`};
+}}
+function digitsGen(n){return function digits(){
+  let ds;do{ds=shuffle([0,1,2,3,4,5,6,7,8,9]).slice(0,n)}while(ds.every(d=>d===0));
+  const big=Math.random()<.5;const sorted=ds.slice().sort((a,b)=>big?b-a:a-b);
+  if(!big&&sorted[0]===0){const i=sorted.findIndex(d=>d>0);[sorted[0],sorted[i]]=[sorted[i],sorted[0]]}
+  const v=+sorted.join('');const nm0=['','','','三','四','五'][n];
+  return {q:lead('數字卡')+`<div class="cards">${ds.map(d=>`<span class="dcard">${d}</span>`).join('')}</div><div class="ask">每張卡用一次，<br>排出<b>${big?'最大':'最小'}</b>的${nm0}位數是多少？</div>`,a:N(v),
+    e:big?`最大：大的數字放前面。<br>答案是 <b>${v}</b>`:`最小：小的數字放前面${ds.includes(0)?'，但 0 不能放在最前面':''}。<br>答案是 <b>${v}</b>`};
+}}
+function estGen(lo,hi){return function est(){
+  const ok=x=>{const r=x%100;return r<40||r>60};let a,b,op;
+  do{a=R(lo,hi);b=R(lo,hi);op=Math.random()<.5?'+':'−';if(op==='−'&&a<b)[a,b]=[b,a]}while(!ok(a)||!ok(b)||a===b);
+  const ra=Math.round(a/100)*100,rb=Math.round(b/100)*100;const v=op==='+'?ra+rb:ra-rb;if(v<=0)return est();
+  const w=shuffle([v+100,v-100,v+200,v-200].filter(x=>x>0)).concat([v+300]).slice(0,3).map(String);
+  return {q:lead('估估看')+`<div class="big2">${a} ${op} ${b}</div><div class="ask">答案大約是多少？</div>`,a:MC(String(v),shuffle(w)),e:`${a} 大約是 ${ra}，${b} 大約是 ${rb}。<br>${ra} ${op} ${rb} = <b>${v}</b>`};
+}}
+function opGen(ops,lvl){return function op(){
+  let a,b,o,c,k=0;
+  for(;;){o=pick(ops);
+    if(o==='+'){a=R(lvl?100:10,lvl?900:89);b=R(lvl?10:3,lvl?99:9)}
+    else if(o==='−'){a=R(lvl?100:20,lvl?900:99);b=R(2,lvl?99:19);if(b>=a)continue}
+    else if(o==='×'){a=R(2,9);b=R(2,9)}
+    else{b=R(2,9);a=b*R(2,9)}
+    c=o==='+'?a+b:o==='−'?a-b:o==='×'?a*b:a/b;
+    const hits=['+','−','×','÷'].filter(x=>ops.includes(x)&&(x==='+'?a+b:x==='−'?a-b:x==='×'?a*b:a/b)===c);
+    if(hits.length===1||++k>50)break}
+  const opts=ops.slice();return {q:lead('○ 裡要填哪一個符號？')+`<div class="big">${a} ○ ${b} = ${c}</div>`,a:{t:'mc',cmp:true,opts,v:opts.indexOf(o)},e:`試試看：${a} ${o} ${b} = ${c}，所以填 <b>${o}</b>`};
+}}
+function exprGen(g){return function expr(){
+  const p=nm();let st,ask,ok,w,e;const t=R(0,g===2?3:g===3?3:2);
+  if(g===2){
+    if(t===0){const a=R(20,80),b=R(5,40);st=`${p}有 ${a} 張貼紙，<br>媽媽又給他 ${b} 張。`;ask='一共有幾張？';ok=`${a} + ${b}`;w=[`${a} − ${b}`,`${a} × ${b}`,`${b} − ${a}`];e='「又給他」是變多，用加法。'}
+    else if(t===1){const a=R(30,90),b=R(5,25);st=`盤子裡有 ${a} 顆草莓，<br>吃掉了 ${b} 顆。`;ask='還剩幾顆？';ok=`${a} − ${b}`;w=[`${a} + ${b}`,`${b} − ${a}`,`${a} × ${b}`];e='「吃掉」是變少，用減法。'}
+    else if(t===2){let k,m;do{k=R(2,9);m=R(2,9)}while(k===m);st=`一盒有 ${k} 個布丁，<br>買了 ${m} 盒。`;ask='一共有幾個布丁？';ok=`${k} × ${m}`;w=[`${k} + ${m}`,`${k} × ${k}`,`${m} − ${k}`].filter(x=>x!==ok);e=`${m} 盒，每盒 ${k} 個，就是 ${m} 個 ${k}：${k} × ${m}。`}
+    else{const a=R(40,95),b=R(10,a-5);const q2=nm();st=`${p}跳了 ${a} 下，<br>${q2}跳了 ${b} 下。`;ask=`${p}比${q2}多跳幾下？`;ok=`${a} − ${b}`;w=[`${a} + ${b}`,`${b} − ${a}`,`${a} − ${b} + ${b}`];e='問「多幾下」，用大的減小的。'}
+  }else if(g===3){
+    if(t===0){const y=R(3,9),x=y*R(3,9);st=`${x} 顆糖果，<br>平分給 ${y} 個小朋友。`;ask='每人分到幾顆？';ok=`${x} ÷ ${y}`;w=[`${x} × ${y}`,`${x} − ${y}`,`${y} ÷ ${x}`];e='「平分」用除法：全部 ÷ 人數。'}
+    else if(t===1){const y=R(3,9),x=y*R(3,12);st=`有 ${x} 個蘋果，<br>每 ${y} 個裝成一盒。`;ask='可以裝成幾盒？';ok=`${x} ÷ ${y}`;w=[`${x} × ${y}`,`${x} − ${y}`,`${x} + ${y}`];e='「每幾個裝一盒」看有幾個一份，用除法。'}
+    else if(t===2){const a=R(12,45),b=R(3,8),c=Math.ceil((a*b+1)/100)*100;st=`一枝筆 ${a} 元，買了 ${b} 枝，<br>付了 ${c} 元。`;ask='要找回多少元？';ok=`${c} − ${a} × ${b}`;w=[`${a} × ${b} − ${c}`,`${c} − ${a} + ${b}`,`(${c} − ${a}) × ${b}`];e=`先算要付的錢 ${a} × ${b}，再從 ${c} 元裡減掉。`}
+    else{const a=R(4,9),b=R(3,9),c=R(1,a-1);st=`一盒有 ${a} 顆蛋，買了 ${b} 盒，<br>又多買 ${c} 顆。`;ask='一共有幾顆蛋？';ok=`${a} × ${b} + ${c}`;w=[`${a} × (${b} + ${c})`,`${a} + ${b} + ${c}`,`${a} × ${b} − ${c}`];e=`先算 ${b} 盒：${a} × ${b}，再加多買的 ${c} 顆。`}
+  }else{
+    if(t===0){const a=R(5,20)*10,b=R(2,5),c=R(2,6);st=`一張門票 ${a} 元，<br>大人 ${b} 人、小孩 ${c} 人都買一張。`;ask='一共要多少元？';ok=`${a} × (${b} + ${c})`;w=[`${a} × ${b} + ${c}`,`${a} + ${b} + ${c}`,`(${a} + ${b}) × ${c}`];e=`先算一共幾人 ${b} + ${c}，再乘一張的價錢。`}
+    else if(t===1){const d=R(2,5),b=R(2,6),c=R(10,40);const a=b*c+d*R(5,30);st=`${p}有 ${a} 元，買了 ${b} 本 ${c} 元的書，<br>剩下的錢平分給 ${d} 個弟妹。`;ask='每人分到多少元？';ok=`(${a} − ${b} × ${c}) ÷ ${d}`;w=[`${a} − ${b} × ${c} ÷ ${d}`,`(${a} − ${b}) × ${c} ÷ ${d}`,`${a} − (${b} + ${c}) ÷ ${d}`];e=`先算剩下的錢 ${a} − ${b} × ${c}（要加括號），再平分 ÷ ${d}。`}
+    else{const c=R(2,5),b=R(3,8),a=b*c*R(2,9);st=`${a} 顆糖，每 ${b} 顆裝一袋，<br>裝好的袋子平分給 ${c} 個人。`;ask='每人分到幾袋？';ok=`${a} ÷ ${b} ÷ ${c}`;w=[`${a} ÷ (${b} ÷ ${c})`,`${a} × ${b} ÷ ${c}`,`${a} − ${b} ÷ ${c}`];e=`先算裝成幾袋 ${a} ÷ ${b}，再平分給 ${c} 人。`}
+  }
+  if(new Set([ok].concat(w)).size<4)return expr();
+  return {q:lead('選出正確的算式')+story(st,ask),a:MC(ok,w),e:`${e}<br>正確的算式：<b>${ok}</b>`};
+}}
+Object.assign(g5,{
+eqfrac(){const d=R(3,9);let n;do{n=R(1,d-1)}while(gcd(n,d)!==1);const k=R(2,5);
+  const ok=fr(n*k,d*k);const cand=[[n+k,d+k],[n*k,d+k],[n+1,d*k],[n*k,d*k+1],[d*k,n*k]].filter(([a,b])=>a*d!==b*n&&a<b);
+  const w=[];cand.forEach(([a,b])=>{const h=fr(a,b);if(h!==ok&&w.indexOf(h)<0)w.push(h)});if(w.length<3)return g5.eqfrac();
+  return {q:lead('找一樣大的分數')+`<div class="ask">哪一個分數和 ${fr(n,d)} 一樣大？</div>`,a:MC(ok,w),e:`${fr(n,d)} 的分子、分母都乘 ${k}，得到 <b>${ok}</b>，大小不變。<br>分子、分母只加同一個數，大小會改變。`}},
+});
+Object.assign(g6,{
+samediv(){let a,b,c,d;do{b=R(2,9);d=R(2,9);a=R(1,b-1);c=R(1,d-1)}while(gcd(a,b)>1||gcd(c,d)>1||a*d===b*c);
+  const ok=`${fr(a,b)} × ${fr(d,c)}`;
+  return {q:lead('想一想')+`<div class="big">${fr(a,b)} ÷ ${fr(c,d)}</div><div class="ask">和哪一個算式的答案一樣？</div>`,a:MC(ok,[`${fr(b,a)} × ${fr(d,c)}`,`${fr(a,b)} × ${fr(c,d)}`,`${fr(b,a)} × ${fr(c,d)}`]),e:`除以一個分數，等於乘它的倒數：<br>÷ ${fr(c,d)} 變成 × ${fr(d,c)}，前面的 ${fr(a,b)} 不變。`}},
+});
+const NB={shop2:shopGen(12,88,0),shop2m:shopGen(2,9,2),shop3:shopGen(25,480,1),digits3:digitsGen(3),digits4:digitsGen(4),digits5:digitsGen(5),
+  est2:estGen(110,880),est3:estGen(1100,8800),op2:opGen(['+','−','×'],0),op3:opGen(['+','−','×','÷'],1),expr2:exprGen(2),expr3:exprGen(3),expr4:exprGen(4)};
+/* 判斷對錯：把填數字的題目改成「某某說答案是…，說得對嗎？」 */
+function toTF(q){
+  if(q.a.t!=='num')return q;const m=toMC(q);if(m===q)return q;
+  const right=Math.random()<.5,okTxt=m.a.opts[m.a.v],shown=right?okTxt:m.a.opts.find((o,i)=>i!==m.a.v),who=nm();
+  return Object.assign({},q,{q:q.q+`<div class="claim">${who}說：「答案是 <b>${shown}</b>。」</div><div class="ask">${who}說得對嗎？</div>`,
+    a:{t:'mc',cmp:true,opts:['○ 對','✕ 不對'],v:right?0:1},e:(right?`${who}說得對！`:`${who}說錯了，正確答案是 <b>${okTxt}</b>。`)+'<br>'+q.e,mcFrom:'tf'});
+}
+
+/* ======================================================
    把填答題改成四選一：錯誤選項取自常見錯誤
    （忘記進位／借位差 10、差 1、小數點錯位、分子分母顛倒…）
    ====================================================== */
@@ -505,5 +604,5 @@ function toMC(q){
   return Object.assign({},q,{a:MC(ok,w.slice(0,3)),mcFrom:a.t});
 }
 
-window.MQ_GEN={g2,g3,g4,g5,g6,m258,m3697,mAll,util:{fr,frv,gcd,dec,simp,R,pick,shuffle,toMC}};
+window.MQ_GEN={g2,g3,g4,g5,g6,m258,m3697,mAll,util:{fr,frv,gcd,dec,simp,R,pick,shuffle,toMC,toTF},NB};
 })();
