@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#ff6b5e"/>
+<circle cx="256" cy="230" r="170" fill="#fff7ec"/>
+<path d="M256 98l38 82 90 10-67 61 19 89-80-46-80 46 19-89-67-61 90-10z" fill="#ffd21f" stroke="#2b2a33" stroke-width="10" stroke-linejoin="round"/>
+<text x="256" y="470" font-family="Arial Rounded MT Bold,Arial,sans-serif" font-weight="800" font-size="96" fill="#fff" text-anchor="middle">ABC</text>
+</svg>
