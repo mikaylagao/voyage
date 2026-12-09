@@ -56,3 +56,4 @@ study.js 新增：lesson（文法重點）/ input（打字作答：填空、翻�
 - 由 claude.ai artifact「三上英語練習小幫手」搬過來：sanshang/index.html（單檔）＋ sanshang/audio/*.mp3（74 個發音檔，檔名 = 文字轉小寫、非英數字換成 _）
 - manifest.json、sw.js（CACHE 前綴 sanshang-en-，改檔要 +1；新增音檔要加進 FILES）、icon.svg / icon-180.png / icon-512.png
 - 存檔 localStorage 前綴 ww1:
+- 練習模式 M：cards / test / listen / spell / sent / abc ＋ qa 看圖問答（buildQA 依單元句型出題）/ tf 聽聽對不對 / miss 缺字母 / dict 聽寫 / memo 翻翻牌 / hear 聽音找字母 / speed 60 秒快問快答（最佳紀錄 ww1:best:單元）；星星存 key(m)，abc、hear 不分單元

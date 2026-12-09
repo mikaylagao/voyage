@@ -77,6 +77,17 @@ header p{margin:0 0 10px;color:var(--mute);font-size:13px}
 .lab{font-size:14px;color:var(--sec);font-weight:700;margin-bottom:8px}
 .score{font-size:44px;font-weight:800}
 .note{color:var(--mute);font-size:13px;text-align:center;margin-top:14px}
+#modes{flex-wrap:wrap;overflow:visible}
+#modes .tab{padding:6px 10px;font-size:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mc{background:var(--sec);color:#fff;border:2px solid transparent;border-radius:14px;height:96px;padding:4px}
+.mc .face{display:none}.mc .back{font-size:30px}
+.mc.up{background:var(--bg);border-color:var(--line);color:var(--ink)}
+.mc.up .face{display:block}.mc.up .back{display:none}
+.mc .em{font-size:36px}.mc .sw{width:40px;height:40px}.mc .en{font-size:15px;line-height:1.2;word-break:break-word}
+.mc.good{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}
+.word{font-size:40px;font-weight:800;letter-spacing:4px;margin:6px 0}
+.word b{color:var(--pri)}
 </style>
 <section id="stage"></section>
 <p class="note">點任何單字或 🔊 都能聽發音。聽不到聲音時，請把手機靜音鍵關掉、音量調大，再點一次 🔊。</p>
@@ -96,7 +107,8 @@ const U=[
 {n:"Christmas",t:"聖誕節",w:[["Christmas tree","聖誕樹","🎄"],["Santa Claus","聖誕老人","🎅"],["snowman","雪人","⛄"],["star","星星","⭐"],["stocking","聖誕襪","🧦"]],
  s:[["Merry Christmas!","聖誕快樂！"]]}
 ];
-const M=[["cards","📖 單字卡"],["test","📝 評量練習"],["listen","👂 聽音選圖"],["spell","✏️ 拼字"],["sent","🧩 句子排排看"],["abc","🔤 字母配對"]];
+const M=[["cards","📖 單字卡"],["test","📝 評量練習"],["listen","👂 聽音選圖"],["spell","✏️ 拼字"],["sent","🧩 句子排排看"],["abc","🔤 字母配對"],["qa","💬 看圖問答"],["tf","⭕ 聽聽對不對"],["miss","🔍 缺了哪個字母"],["dict","🎧 聽寫"],["memo","🃏 翻翻牌"],["hear","🔠 聽音找字母"],["speed","⏱️ 60 秒快問快答"]];
+const AZ="ABCDEFGHIJKLMNOPQRSTUVWXYZ",GL=["abc","hear"],key=x=>(GL.includes(x)?x:u)+":"+x;let tmr=null;
 let u=0,m="cards",qs=[],qi=0,score=0,first=true;
 const $=id=>document.getElementById(id),stage=$("stage");
 const canSpeak="speechSynthesis" in window;
@@ -119,14 +131,19 @@ function load(k){try{return +localStorage.getItem("ww1:"+k)||0}catch(e){return 0
 function save(k,v){try{if(v>load(k))localStorage.setItem("ww1:"+k,v)}catch(e){}}
 function nav(){
  $("units").innerHTML=U.map((x,i)=>`<button class="chip ${i==u?"on":""}" data-u="${i}">${x.n}・${x.t}</button>`).join("");
- $("modes").innerHTML=M.map(x=>{const st=load((x[0]=="abc"?"abc":u)+":"+x[0]);return `<button class="tab ${x[0]==m?"on":""}" data-m="${x[0]}">${x[1]}${st?" "+"⭐".repeat(st):""}</button>`}).join("");
+ $("modes").innerHTML=M.map(x=>{const st=load(key(x[0]));return `<button class="tab ${x[0]==m?"on":""}" data-m="${x[0]}">${x[1]}${st?" "+"⭐".repeat(st):""}</button>`}).join("");
 }
 $("units").onclick=e=>{const b=e.target.closest("[data-u]");if(b){u=+b.dataset.u;start()}};
 $("modes").onclick=e=>{const b=e.target.closest("[data-m]");if(b){m=b.dataset.m;start()}};
 function start(){
- nav();qi=0;score=0;const un=U[u];
+ clearInterval(tmr);nav();qi=0;score=0;const un=U[u];
  if(m=="cards")return cards();
- if(m=="listen"||m=="spell")qs=shuf(un.w).slice(0,5);
+ if(m=="memo")return memo();
+ if(m=="speed")return speed();
+ if(m=="listen"||m=="spell"||m=="dict"||m=="miss")qs=shuf(un.w).slice(0,5);
+ if(m=="tf")qs=shuf(un.w.concat(un.w)).slice(0,8).map(w=>({w,s:Math.random()<.5?w:shuf(un.w.filter(v=>v!=w))[0]}));
+ if(m=="hear")qs=shuf(AZ.split("")).slice(0,8);
+ if(m=="qa")qs=buildQA();
  if(m=="sent")qs=shuf(un.s);
  if(m=="abc")qs=shuf("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")).slice(0,8);
  if(m=="test")qs=buildTest();
@@ -142,6 +159,25 @@ function ask(){
  if(qi>=qs.length)return end();
  first=true;const q=qs[qi],un=U[u];
  if(m=="test")return askT(q);
+ if(m=="tf"){
+  stage.innerHTML=head()+`<div class="q">${pic(q.w)}<button class="say" data-s="${q.s[0]}">🔊 聽一聽</button><div class="zh">聽到的英文和圖片一樣嗎？</div></div><div class="grid"><button class="opt" data-a="y"><span class="em">⭕</span><span class="zh">一樣</span></button><button class="opt" data-a="n"><span class="em">❌</span><span class="zh">不一樣</span></button></div><div class="msg" id="msg"></div>`;
+  speak(q.s[0]);return pick(q.w==q.s?"y":"n",q.w==q.s?`${q.w[0]}（${q.w[1]}）`:`聽到 ${q.s[0]}，圖片是 ${q.w[0]}`);
+ }
+ if(m=="miss"){
+  const t=q[0],ix=[...t].map((c,i)=>i).filter(i=>/[a-z]/i.test(t[i])),bi=ix[Math.random()*ix.length|0],a=t[bi].toLowerCase();
+  const d=shuf("abcdefghijklmnopqrstuvwxyz".split("").filter(c=>c!=a)).slice(0,2);
+  stage.innerHTML=head()+`<div class="q">${pic(q)}<div class="zh">${q[1]}</div><div class="word">${[...t].map((c,i)=>i==bi?"<b>_</b>":c).join("")}</div><button class="say" data-s="${t}">🔊 聽一聽</button></div><div class="grid3">`+shuf([a,...d]).map(c=>`<button class="opt" data-a="${c}"><span class="big" style="font-size:36px">${c}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  return pick(a,t,t);
+ }
+ if(m=="hear"){
+  const opts=shuf([q,...shuf(AZ.split("").filter(c=>c!=q)).slice(0,3)]);
+  stage.innerHTML=head()+`<div class="q"><button class="say" data-s="${q.toLowerCase()}">🔊 聽一聽</button><div class="zh">聽到的是哪個字母？</div></div><div class="grid">`+opts.map(c=>`<button class="opt" data-a="${c}"><span class="big" style="font-size:40px">${c}${c.toLowerCase()}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  speak(q.toLowerCase());return pick(q);
+ }
+ if(m=="qa"){
+  stage.innerHTML=head()+`<div class="q">${q.p}<button class="say" data-s="${q.q}">🔊 ${q.q}</button><div class="zh">選出正確的回答</div></div><div class="col">`+q.o.map(a=>`<button class="opt line" data-a="${a}">${a}</button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  speak(q.q);return pick(q.a,"",q.a);
+ }
  if(m=="listen"){
   const opts=shuf([q,...shuf(un.w.filter(w=>w!=q)).slice(0,3)]);
   stage.innerHTML=head()+`<div class="q"><button class="say" data-s="${q[0]}">🔊 聽一聽</button><div class="zh">聽到的是哪一個？</div></div><div class="grid">`+opts.map(w=>`<button class="opt" data-a="${w[0]}">${pic(w)}<span class="zh">${w[1]}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
@@ -152,36 +188,76 @@ function ask(){
   stage.innerHTML=head()+`<div class="q"><div class="big">${show}</div><button class="say" data-s="${q.toLowerCase()}">🔊</button><div class="zh">找出它的${low?"大寫":"小寫"}</div></div><div class="grid">`+shuf([ans,...pool]).map(c=>`<button class="opt" data-a="${c}"><span class="big" style="font-size:44px">${c}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
   pick(ans);
  }else{
-  const isS=m=="sent",text=q[0];
+  const isS=m=="sent",isD=m=="dict",text=q[0];
   const parts=isS?text.split(" "):text.split("");
   const need=parts.map((p,i)=>({p,i})).filter(x=>isS||!/[ -]/.test(x.p));
-  stage.innerHTML=head()+`<div class="q">${isS?"":pic(q)}<div class="en">${q[1]}</div><div class="zh">${isS?"把單字排成正確的句子":"點字母把單字拼出來"}</div></div><div class="slots">`+parts.map((p,i)=>(!isS&&/[ -]/.test(p))?`<span class="slot gap">${p==" "?"":p}</span>`:`<span class="slot ${isS?"w":""}" id="sl${i}"></span>`).join("")+`</div><div class="tiles">`+shuf(need).map(x=>`<button class="tile" data-t="${x.p.replace(/"/g,"&quot;")}">${x.p}</button>`).join("")+`</div><div class="msg" id="msg"></div>`;
-  let k=0;
+  stage.innerHTML=head()+`<div class="q">${isD?`<button class="say" data-s="${text}">🔊 再聽一次</button><div class="zh">聽發音，把單字拼出來</div>`:`${isS?"":pic(q)}<div class="en">${q[1]}</div><div class="zh">${isS?"把單字排成正確的句子":"點字母把單字拼出來"}</div>`}</div><div class="slots">`+parts.map((p,i)=>(!isS&&/[ -]/.test(p))?`<span class="slot gap">${p==" "?"":p}</span>`:`<span class="slot ${isS?"w":""}" id="sl${i}"></span>`).join("")+`</div><div class="tiles">`+shuf(need).map(x=>`<button class="tile" data-t="${x.p.replace(/"/g,"&quot;")}">${x.p}</button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  let k=0;if(isD)speak(text);
   stage.querySelector(".tiles").onclick=e=>{
    const b=e.target.closest(".tile");if(!b||k>=need.length)return;
    if(b.dataset.t==need[k].p){$("sl"+need[k].i).textContent=need[k].p;b.classList.add("used");k++;
-    if(k==need.length){speak(text);done()}
+    if(k==need.length){speak(text);done(isD?`${text}（${q[1]}）`:"")}
    }else{first=false;b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");$("msg").textContent="再想想看 🤔"}
   };
  }
 }
-function pick(ans){
+function pick(ans,rev,say){
  let lock=false;
- stage.querySelector(".grid").onclick=e=>{
+ stage.querySelector(".grid,.grid3,.col").onclick=e=>{
   const b=e.target.closest(".opt");if(!b||lock)return;
-  if(b.dataset.a==ans){lock=true;b.classList.add("good");done()}
+  if(b.dataset.a==ans){lock=true;b.classList.add("good");if(say)speak(say);done(rev)}
   else{first=false;b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");$("msg").textContent="再試一次 🤔"}
  };
 }
-function done(){
+function done(rev){
  if(first)score++;
- $("msg").textContent=first?"答對了！🎉":"完成了 👍";
- setTimeout(()=>{qi++;ask()},1100);
+ $("msg").textContent=(first?"答對了！🎉":"完成了 👍")+(rev?" "+rev:"");
+ setTimeout(()=>{qi++;ask()},rev?1700:1100);
+}
+function endM(st,txt){
+ clearInterval(tmr);save(key(m),st);nav();
+ stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了！":st==2?"很不錯！再挑戰一次":"加油！多練習幾次"}</div><div class="zh">${txt}</div><button class="go" id="again">再玩一次</button></div>`;
+ $("again").onclick=start;
+}
+const NAMES=["Amy","Ben","Tom","Lily","Sam","Kate"];
+function buildQA(){
+ const W=shuf(U[u].w).slice(0,5),mk=(p,q,a,ds)=>({p,q,a,o:shuf([a,...shuf(ds.filter(d=>d!=a)).slice(0,2)])});
+ const art=w=>w[0]=="Santa Claus"?"It's Santa Claus.":`It's a ${w[0]}.`;
+ if(u==0)return shuf(NAMES).slice(0,5).map(n=>mk(`<div class="em">🧒</div><div class="en">${n}</div>`,"What's your name?",`My name is ${n}.`,NAMES.map(x=>`My name is ${x}.`).concat(["I'm nine years old.","It's a robot."])));
+ if(u==1)return W.map(w=>mk(`<div class="em">🎂</div><div class="big">${w[2]}</div><div class="zh">${w[1]} 歲</div>`,"How old are you?",`I'm ${w[0]} years old.`,U[1].w.map(v=>`I'm ${v[0]} years old.`).concat(["My name is Amy."])));
+ if(u==2)return W.map(w=>{const yes=Math.random()<.5,as=yes?w:shuf(U[2].w.filter(v=>v!=w))[0];return mk(`${pic(w)}<div class="zh">我現在覺得${w[1].replace(/的$/,"")}</div>`,`Are you ${as[0]}?`,yes?"Yes, I am.":"No, I'm not.",["Yes, I am.","No, I'm not.","I'm sorry."])});
+ if(u==4)return W.map(w=>mk(pic(w),"What color is it?",`It's ${w[0]}.`,U[4].w.map(v=>`It's ${v[0]}.`).concat(["It's a robot."])));
+ return W.map(w=>mk(pic(w),"What's this?",art(w),U[u].w.map(art).concat(["It's blue."])));
+}
+function memo(){
+ const ws=shuf(U[u].w).slice(0,4),cards=shuf(ws.flatMap((w,i)=>[{i,w,t:"p"},{i,w,t:"e"}]));let open=[],got=0,tries=0,lock=false;
+ stage.innerHTML=`<div class="prog"><span>翻出一樣的圖片和英文</span><span id="tr">翻了 0 次</span></div><div class="grid4">`+cards.map((c,k)=>`<button class="mc" data-k="${k}"><span class="back">❓</span><span class="face">${c.t=="p"?pic(c.w):`<span class="en">${c.w[0]}</span>`}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+ stage.querySelector(".grid4").onclick=e=>{
+  const b=e.target.closest(".mc");if(!b||lock||b.classList.contains("up"))return;
+  const c=cards[+b.dataset.k];b.classList.add("up");speak(c.w[0]);open.push([b,c]);
+  if(open.length<2)return;
+  tries++;$("tr").textContent=`翻了 ${tries} 次`;const [x,y]=open;open=[];
+  if(x[1].i==y[1].i){x[0].classList.add("good");y[0].classList.add("good");got++;$("msg").textContent=`配對成功！${x[1].w[0]}（${x[1].w[1]}）`;
+   if(got==ws.length)setTimeout(()=>endM(tries<=6?3:tries<=9?2:1,`翻了 ${tries} 次，全部配對成功`),900)}
+  else{lock=true;$("msg").textContent="不一樣，記住位置再試 🤔";setTimeout(()=>{x[0].classList.remove("up");y[0].classList.remove("up");lock=false},1000)}
+ };
+}
+function speed(){
+ const W=U[u].w,best=+gs("best:"+u)||0;let left=60,sc=0,prev=null;
+ stage.innerHTML=`<div class="end"><div class="em">⏱️</div><div class="en">60 秒快問快答</div><div class="zh">看圖選英文，答對越多越好！答錯扣 3 秒<br>最佳紀錄：${best} 題</div><button class="go" id="gogo">開始</button></div>`;
+ $("gogo").onclick=()=>{tmr=setInterval(()=>{left--;const t=$("tl");if(t)t.textContent=Math.max(left,0)+" 秒";if(left<=0)fin()},1000);nx()};
+ function nx(){
+  const w=shuf(W.filter(v=>v!=prev))[0],o=shuf([w,...shuf(W.filter(v=>v!=w)).slice(0,2)]);prev=w;
+  stage.innerHTML=`<div class="prog"><span id="tl">${left} 秒</span><span>答對 ${sc}</span></div><div class="q">${pic(w)}</div><div class="col">`+o.map(v=>`<button class="opt line" data-a="${v[0]}">${v[0]}</button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  stage.querySelector(".col").onclick=e=>{const b=e.target.closest(".opt");if(!b||left<=0)return;
+   if(b.dataset.a==w[0]){sc++;speak(w[0]);nx()}else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");left=Math.max(0,left-3);$("tl").textContent=left+" 秒";$("msg").textContent="扣 3 秒！"}};
+ }
+ function fin(){clearInterval(tmr);if(sc>best)ss("best:"+u,sc);endM(sc>=15?3:sc>=8?2:1,`60 秒答對 ${sc} 題`+(sc>best?"・新紀錄！🎉":`・最佳紀錄 ${best} 題`))}
 }
 function end(){
  if(m=="test")return endT();
  const r=score/qs.length,st=r>=.99?3:r>=.6?2:1;
- save((m=="abc"?"abc":u)+":"+m,st);nav();
+ save(key(m),st);nav();
  stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了！全部答對":st==2?"很不錯！再挑戰一次":"加油！多練習幾次"}</div><div class="zh">一次就答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再玩一次</button></div>`;
  $("again").onclick=start;
 }
