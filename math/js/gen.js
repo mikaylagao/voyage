@@ -36,6 +36,19 @@ const lead=t=>`<div class="lead">${t}</div>`;
 const calc=x=>lead('算算看')+`<div class="big">${x} = ?</div>`;
 const story=(st,ask)=>`<div class="story">${st}</div><div class="ask">${ask}</div>`;
 const CQ=x=>lead('比一比：○ 裡要填 ＞、＜ 還是 ＝？')+`<div class="big">${x}</div>`;
+/* 直式：加減乘把數字靠右對齊（加減時小數點對齊），除法用「厂」形。
+   畫面用 .vert／.vdiv（aria-hidden），另外放一段 .sr 橫式文字給「唸題目」用 */
+const FSP=' ',PSP=' ';
+function vnums(A,B,op){A=String(A);B=String(B);
+  if(op==='×')return [A,B];
+  const fa=(A.split('.')[1]||'').length,fb=(B.split('.')[1]||'').length,f=Math.max(fa,fb);
+  const pad=(x,fx)=>x+(fx===0&&f>0?PSP:'')+FSP.repeat(f-fx);
+  return [pad(A,fa),pad(B,fb)];
+}
+function vcalc(a,op,b,ld){const [A,B]=vnums(a,b,op);
+  return lead(ld||'用直式算算看')+`<div class="vert" aria-hidden="true"><div><span></span>${A}</div><div><span class="op">${op}</span>${B}</div><div class="vline"></div></div><div class="sr">${a} ${op} ${b} = ?</div>`}
+function vdivq(n,d,ld){
+  return lead(ld||'用直式算算看')+`<div class="vdiv" aria-hidden="true"><span class="dvs">${d}</span><span class="dvd">${n}</span></div><div class="sr">${n} ÷ ${d} = ?</div>`}
 const fill=(x,cls)=>lead('□ 裡是多少？')+`<div class="${cls||'big'}">${x}</div>`;
 const conv=x=>lead('換換看：□ 裡是多少？')+`<div class="big2">${x}</div>`;
 const F=(n,d,o)=>Object.assign({t:'frac',n,d,mix:false,reduce:false,needMix:false,u:''},o||{});
@@ -180,13 +193,13 @@ most(){const base=R(1,8)*100;const ns=new Set();while(ns.size<4)ns.add(base+R(0,
   const ans=big?Math.max(...arr):Math.min(...arr);
   return {q:`<div class="ask">哪一個數<b>${big?'最大':'最小'}</b>？</div>`,a:MC(String(ans),arr.filter(x=>x!==ans).map(String)),e:`先比百位，再比十位、個位。<br>${big?'最大':'最小'}的是 <b>${ans}</b>。`}},
 add2(){let a,b;do{a=R(15,89);b=R(12,89)}while((a%10)+(b%10)<10);
-  return {q:calc(`${a} + ${b}`),a:N(a+b),e:`個位：${a%10} + ${b%10} = ${a%10+b%10}，滿 10 要進 1 到十位。<br>答案是 <b>${a+b}</b>`}},
+  return {q:vcalc(a,'+',b),a:N(a+b),e:`個位：${a%10} + ${b%10} = ${a%10+b%10}，滿 10 要進 1 到十位。<br>答案是 <b>${a+b}</b>`}},
 sub2(){let a,b;do{a=R(31,98);b=R(12,a-5)}while((a%10)>=(b%10));
-  return {q:calc(`${a} − ${b}`),a:N(a-b),e:`個位 ${a%10} 不夠減 ${b%10}，跟十位借 1（就是 10）：<br>${a%10+10} − ${b%10} = ${a%10+10-b%10}。答案是 <b>${a-b}</b>`}},
+  return {q:vcalc(a,'−',b),a:N(a-b),e:`個位 ${a%10} 不夠減 ${b%10}，跟十位借 1（就是 10）：<br>${a%10+10} − ${b%10} = ${a%10+10-b%10}。答案是 <b>${a-b}</b>`}},
 add3(){const a=R(120,700),b=R(105,999-a);
-  return {q:calc(`${a} + ${b}`),a:N(a+b),e:`個位加個位、十位加十位、百位加百位，滿 10 就進 1。<br>答案是 <b>${a+b}</b>`}},
+  return {q:vcalc(a,'+',b),a:N(a+b),e:`個位加個位、十位加十位、百位加百位，滿 10 就進 1。<br>答案是 <b>${a+b}</b>`}},
 sub3(){const a=R(300,999),b=R(101,a-50);
-  return {q:calc(`${a} − ${b}`),a:N(a-b),e:`從個位開始減，不夠減就跟前一位借 1。<br>答案是 <b>${a-b}</b>`}},
+  return {q:vcalc(a,'−',b),a:N(a-b),e:`從個位開始減，不夠減就跟前一位借 1。<br>答案是 <b>${a-b}</b>`}},
 miss(){const t=R(0,2);const a=R(20,500),b=R(10,400);
   if(t===0)return {q:fill(`□ + ${b} = ${a+b}`),a:N(a),e:`想一想：多少加 ${b} 會變成 ${a+b}？<br>${a+b} − ${b} = <b>${a}</b>`};
   if(t===1)return {q:fill(`${a+b} − □ = ${a}`),a:N(b),e:`想一想：${a+b} 拿走多少，會剩 ${a}？<br>${a+b} − ${a} = <b>${b}</b>`};
@@ -236,23 +249,23 @@ const g3={
 place(){if(Math.random()<.5){const a=R(1,9),b=R(0,9),c=R(0,9),d=R(0,9);const v=a*1000+b*100+c*10+d;const P=pvFig([a,b,c,d]);return {q:lead('數數看')+`<div class="ask">${P.ask}</div>`,fig:P.fig,a:N(v,P.u),e:`${P.e}<br>${a*1000} + ${b*100} + ${c*10} + ${d} = <b>${v}</b>`}}
   let n,k,dg;do{n=R(1001,9999);k=R(0,3);dg=Math.floor(n/10**k)%10}while(dg===0);const nm2=['個','十','百','千'][k];
   return {q:`<div class="big">${n}</div><div class="ask">${nm2}位上的 ${dg}，代表多少？</div>`,a:N(dg*10**k),e:`${nm2}位上的 ${dg} 是 ${dg} 個${nm2==='個'?'一':nm2}，代表 <b>${dg*10**k}</b>`}},
-add(){const a=R(1200,6000),b=R(800,9999-a);return {q:calc(`${a} + ${b}`),a:N(a+b),e:`位數對齊，從個位加起，滿 10 進 1。<br>答案是 <b>${a+b}</b>`}},
-sub(){const a=R(2000,9999),b=R(500,a-100);return {q:calc(`${a} − ${b}`),a:N(a-b),e:`位數對齊，從個位減起，不夠減就跟前一位借 1。<br>答案是 <b>${a-b}</b>`}},
+add(){const a=R(1200,6000),b=R(800,9999-a);return {q:vcalc(a,'+',b),a:N(a+b),e:`位數對齊，從個位加起，滿 10 進 1。<br>答案是 <b>${a+b}</b>`}},
+sub(){const a=R(2000,9999),b=R(500,a-100);return {q:vcalc(a,'−',b),a:N(a-b),e:`位數對齊，從個位減起，不夠減就跟前一位借 1。<br>答案是 <b>${a-b}</b>`}},
 cmp(){const a=R(1000,9999),b=Math.random()<.5?Math.floor(a/1000)*1000+R(0,999):R(1000,9999);return {q:CQ(`${a} ○ ${b}`),a:CMP(a,b),e:`先比千位，一樣再比百位、十位、個位。`}},
 word(){const t=R(0,1);if(t===0){const a=R(1500,5000),b=R(300,2500);return {q:story(`圖書館本來有 ${a} 本書，<br>今年又買了 ${b} 本。`,'現在一共有幾本？'),a:N(a+b,'本'),e:`本來的加上新買的：<br>${a} + ${b} = <b>${a+b}</b> 本`}}
   const a=R(3000,9000),b=R(800,2800);return {q:story(`一台腳踏車賣 ${a} 元，<br>${nm()}存了 ${b} 元。`,'還差多少元？'),a:N(a-b,'元'),e:`「還差多少」用減法：<br>${a} − ${b} = <b>${a-b}</b> 元`}},
 miss(){const a=R(1000,5000),b=R(500,4000);return Math.random()<.5?{q:fill(`□ + ${b} = ${a+b}`),a:N(a),e:`□ = ${a+b} − ${b} = <b>${a}</b>`}:{q:fill(`${a+b} − □ = ${a}`),a:N(b),e:`□ = ${a+b} − ${a} = <b>${b}</b>`}},
-m21(){const a=R(12,99),b=R(2,9);return {q:calc(`${a} × ${b}`),a:N(a*b),e:`拆開來算：${Math.floor(a/10)*10} × ${b} = ${Math.floor(a/10)*10*b}，${a%10} × ${b} = ${a%10*b}。<br>合起來：<b>${a*b}</b>`}},
-m31(){const a=R(102,999),b=R(2,9);return {q:calc(`${a} × ${b}`),a:N(a*b),e:`從個位乘起，有進位要記得加上去。<br>答案是 <b>${a*b}</b>`}},
-m10(){const t=R(0,2);if(t===0){const a=R(2,99);return {q:calc(`${a} × 10`),a:N(a*10),e:`乘 10，就在後面加一個 0：<b>${a*10}</b>`}}
-  if(t===1){const a=R(2,60);return {q:calc(`${a} × 100`),a:N(a*100),e:`乘 100，就在後面加兩個 0：<b>${a*100}</b>`}}
-  const a=R(2,9)*10,b=R(2,9);return {q:calc(`${a} × ${b}`),a:N(a*b),e:`先算 ${a/10} × ${b} = ${a/10*b}，再加一個 0：<b>${a*b}</b>`}},
+m21(){const a=R(12,99),b=R(2,9);return {q:vcalc(a,'×',b),a:N(a*b),e:`拆開來算：${Math.floor(a/10)*10} × ${b} = ${Math.floor(a/10)*10*b}，${a%10} × ${b} = ${a%10*b}。<br>合起來：<b>${a*b}</b>`}},
+m31(){const a=R(102,999),b=R(2,9);return {q:vcalc(a,'×',b),a:N(a*b),e:`從個位乘起，有進位要記得加上去。<br>答案是 <b>${a*b}</b>`}},
+m10(){const t=R(0,2);if(t===0){const a=R(2,99);return {q:vcalc(a,'×',10),a:N(a*10),e:`乘 10，就在後面加一個 0：<b>${a*10}</b>`}}
+  if(t===1){const a=R(2,60);return {q:vcalc(a,'×',100),a:N(a*100),e:`乘 100，就在後面加兩個 0：<b>${a*100}</b>`}}
+  const a=R(2,9)*10,b=R(2,9);return {q:vcalc(a,'×',b),a:N(a*b),e:`先算 ${a/10} × ${b} = ${a/10*b}，再加一個 0：<b>${a*b}</b>`}},
 mword(){const a=R(15,250),b=R(3,9);const c=pick([[`一張門票 ${a} 元。`,`買 ${b} 張要多少元？`,'元'],[`一箱有 ${a} 瓶水。`,`${b} 箱一共有幾瓶？`,'瓶'],[`${nm()}每天走 ${a} 步。`,`${b} 天一共走幾步？`,'步']]);
   return {q:story(c[0],c[1]),a:N(a*b,c[2]),e:`${a} × ${b} = <b>${a*b}</b> ${c[2]}`}},
 mstep(){const a=R(12,60),b=R(3,8),pay=Math.ceil((a*b+1)/100)*100+pick([0,100,500]);return {q:story(`一盒鉛筆 ${a} 元，<br>買了 ${b} 盒，<br>付給老闆 ${pay} 元。`,'老闆要找回多少元？'),a:N(pay-a*b,'元'),e:`先算要付多少：${a} × ${b} = ${a*b} 元。<br>再算找回：${pay} − ${a*b} = <b>${pay-a*b}</b> 元`}},
-d1(){const d=R(2,9),q=R(2,Math.random()<.5?9:30);return {q:calc(`${d*q} ÷ ${d}`),a:N(q),e:`想一想：${d} × 多少 = ${d*q}？<br>${d} × ${q} = ${d*q}，答案是 <b>${q}</b>`}},
-drem(){const d=R(2,9),q=R(2,15),r=R(1,d-1);const n=d*q+r;return {q:lead('算算看：商和餘數各是多少？')+`<div class="big">${n} ÷ ${d}</div>`,a:M([{v:q,pre:'商'},{v:r,pre:'餘'}]),e:`${d} × ${q} = ${d*q}（最接近 ${n}，又不超過）。<br>${n} − ${d*q} = ${r}，所以商 <b>${q}</b>、餘 <b>${r}</b>。<br>（餘數一定比 ${d} 小）`}},
-d3(){const d=R(2,9),q=R(25,Math.floor(999/d));return {q:calc(`${d*q} ÷ ${d}`),a:N(q),e:`從最高位開始除。<br>驗算：${d} × ${q} = ${d*q}，答案是 <b>${q}</b>`}},
+d1(){const d=R(2,9),q=R(2,Math.random()<.5?9:30);return {q:vdivq(d*q,d),a:N(q),e:`想一想：${d} × 多少 = ${d*q}？<br>${d} × ${q} = ${d*q}，答案是 <b>${q}</b>`}},
+drem(){const d=R(2,9),q=R(2,15),r=R(1,d-1);const n=d*q+r;return {q:vdivq(n,d,'用直式算算看：商和餘數各是多少？'),a:M([{v:q,pre:'商'},{v:r,pre:'餘'}]),e:`${d} × ${q} = ${d*q}（最接近 ${n}，又不超過）。<br>${n} − ${d*q} = ${r}，所以商 <b>${q}</b>、餘 <b>${r}</b>。<br>（餘數一定比 ${d} 小）`}},
+d3(){const d=R(2,9),q=R(25,Math.floor(999/d));return {q:vdivq(d*q,d),a:N(q),e:`從最高位開始除。<br>驗算：${d} × ${q} = ${d*q}，答案是 <b>${q}</b>`}},
 dword(){const d=R(3,9),q=R(3,12),r=R(1,d-1);const n=d*q+r;return {q:story(`有 ${n} 顆彈珠，<br>每 ${d} 顆裝成一袋。`,'可以裝滿幾袋？還剩幾顆？'),a:M([{v:q,pre:'裝滿',suf:'袋'},{v:r,pre:'剩',suf:'顆'}]),e:`${n} ÷ ${d} = ${q} … ${r}<br>裝滿 <b>${q}</b> 袋，剩 <b>${r}</b> 顆`}},
 dceil(){const d=R(4,9),q=R(3,9),r=R(1,d-1);const n=d*q+r;return {q:story(`${n} 位同學要坐車去遠足，<br>每輛車最多坐 ${d} 人。`,'最少要幾輛車？'),a:N(q+1,'輛'),e:`${n} ÷ ${d} = ${q} … ${r}<br>坐滿 ${q} 輛，剩下的 ${r} 人也要坐車，<br>所以要 ${q} + 1 = <b>${q+1}</b> 輛`}},
 dcheck(){const d=R(3,9),q=R(4,20),r=R(1,d-1);return {q:fill(`□ ÷ ${d} = ${q} … ${r}`),a:N(d*q+r),e:`被除數 = 除數 × 商 + 餘數<br>${d} × ${q} + ${r} = <b>${d*q+r}</b>`}},
@@ -269,8 +282,8 @@ dcount(){const k=R(3,49);if(Math.random()<.5)return {q:`<div class="ask">${k} �
 dfrac(){const k=R(1,9);if(Math.random()<.5)return {q:lead('寫成小數是多少？')+`<div class="big">${fr(k,10)}</div>`,a:N(k/10),e:`${fr(k,10)} 就是 ${k} 個 0.1，<br>寫成小數是 <b>0.${k}</b>`};
   return {q:fill(`0.${k} = ${fr('□',10)}`),a:N(k),e:`0.${k} 是 ${k} 個 0.1，就是 ${fr(k,10)}。<br>□ 是 <b>${k}</b>`}},
 dcmp(){const a=R(1,99),b=Math.random()<.2?a:R(1,99);return {q:CQ(`${dec(a/10)} ○ ${dec(b/10)}`),a:CMP(a,b),e:`先比小數點左邊的整數，一樣再比小數點右邊的數。`}},
-dadd(){const a=R(11,79),b=R(11,99-a);return {q:calc(`${dec(a/10)} + ${dec(b/10)}`),a:N((a+b)/10),e:`小數點對齊再相加。<br>答案是 <b>${dec((a+b)/10)}</b>`}},
-dsub(){const a=R(30,99),b=R(5,a-1);return {q:calc(`${dec(a/10)} − ${dec(b/10)}`),a:N((a-b)/10),e:`小數點對齊再相減。<br>答案是 <b>${dec((a-b)/10)}</b>`}},
+dadd(){const a=R(11,79),b=R(11,99-a);return {q:vcalc(dec(a/10),'+',dec(b/10)),a:N((a+b)/10),e:`小數點對齊再相加。<br>答案是 <b>${dec((a+b)/10)}</b>`}},
+dsub(){const a=R(30,99),b=R(5,a-1);return {q:vcalc(dec(a/10),'−',dec(b/10)),a:N((a-b)/10),e:`小數點對齊再相減。<br>答案是 <b>${dec((a-b)/10)}</b>`}},
 dlen(){const c=R(1,20),m=R(1,9);return {q:conv(`${c} 公分 ${m} 毫米 = □ 公分`),a:N(c+m/10,'公分'),e:`1 毫米 = 0.1 公分，${m} 毫米 = 0.${m} 公分。<br>合起來 <b>${dec(c+m/10)}</b> 公分`}},
 mm(){const c=R(2,30),m=R(1,9);if(Math.random()<.5)return {q:conv(`${c} 公分 = □ 毫米`),a:N(c*10,'毫米'),e:`1 公分 = 10 毫米。<br>${c} 公分 = <b>${c*10}</b> 毫米`};
   return {q:conv(`${c*10+m} 毫米 = □ 公分 □ 毫米`),a:M([{v:c,suf:'公分'},{v:m,suf:'毫米'}]),e:`每 10 毫米是 1 公分。<br>${c*10+m} 毫米 = <b>${c} 公分 ${m} 毫米</b>`}},
@@ -296,11 +309,11 @@ bunit(){const t=R(0,3);if(t===0){const x=R(1,9)*10;return {q:`<div class="ask">$
   if(t===1){const y=R(2,9);return {q:fill(`${y} 億 = □ 個一千萬`,'big2'),a:N(y*10,'個'),e:`1 億 = 10 個一千萬。<br>${y} 億 = <b>${y*10}</b> 個一千萬`}}
   if(t===2)return {q:fill(`1 億 = □ 個一萬`,'big2'),a:N(10000,'個'),e:`1 億 = 10000 萬，<br>也就是 <b>10000</b> 個一萬`};
   const z=R(2,99);return {q:fill(`${z} 萬 = □ 個一千`,'big2'),a:N(z*10,'個'),e:`1 萬 = 10 個一千。<br>${z} 萬 = <b>${z*10}</b> 個一千`}},
-m32(){const a=R(102,999),b=R(11,99);return {q:calc(`${a} × ${b}`),a:N(a*b),e:`${a} × ${b%10} = ${a*(b%10)}<br>${a} × ${Math.floor(b/10)*10} = ${a*Math.floor(b/10)*10}<br>加起來：<b>${a*b}</b>`}},
-d2(){const b=R(12,49),q=R(3,Math.floor(999/b));return {q:calc(`${b*q} ÷ ${b}`),a:N(q),e:`先估商，再驗算：${b} × ${q} = ${b*q}。<br>答案是 <b>${q}</b>`}},
-drem2(){const b=R(12,45),q=R(3,Math.floor(900/b)),r=R(1,b-1);const n=b*q+r;return {q:lead('算算看：商和餘數各是多少？')+`<div class="big">${n} ÷ ${b}</div>`,a:M([{v:q,pre:'商'},{v:r,pre:'餘'}]),e:`${b} × ${q} = ${b*q}，${n} − ${b*q} = ${r}。<br>商 <b>${q}</b>，餘 <b>${r}</b>`}},
-mzero(){if(Math.random()<.5){const a=R(12,99)*10,b=R(2,9)*100;return {q:calc(`${a} × ${b}`),a:N(a*b),e:`先算 ${a/10} × ${b/100} = ${a/10*b/100}，<br>再在後面補 3 個 0：<b>${a*b}</b>`}}
-  const b=R(2,9)*10,q=R(2,90);return {q:calc(`${b*q} ÷ ${b}`),a:N(q),e:`兩個數都去掉一個 0：${b*q/10} ÷ ${b/10} = <b>${q}</b>`}},
+m32(){const a=R(102,999),b=R(11,99);return {q:vcalc(a,'×',b),a:N(a*b),e:`${a} × ${b%10} = ${a*(b%10)}<br>${a} × ${Math.floor(b/10)*10} = ${a*Math.floor(b/10)*10}<br>加起來：<b>${a*b}</b>`}},
+d2(){const b=R(12,49),q=R(3,Math.floor(999/b));return {q:vdivq(b*q,b),a:N(q),e:`先估商，再驗算：${b} × ${q} = ${b*q}。<br>答案是 <b>${q}</b>`}},
+drem2(){const b=R(12,45),q=R(3,Math.floor(900/b)),r=R(1,b-1);const n=b*q+r;return {q:vdivq(n,b,'用直式算算看：商和餘數各是多少？'),a:M([{v:q,pre:'商'},{v:r,pre:'餘'}]),e:`${b} × ${q} = ${b*q}，${n} − ${b*q} = ${r}。<br>商 <b>${q}</b>，餘 <b>${r}</b>`}},
+mzero(){if(Math.random()<.5){const a=R(12,99)*10,b=R(2,9)*100;return {q:vcalc(a,'×',b),a:N(a*b),e:`先算 ${a/10} × ${b/100} = ${a/10*b/100}，<br>再在後面補 3 個 0：<b>${a*b}</b>`}}
+  const b=R(2,9)*10,q=R(2,90);return {q:vdivq(b*q,b),a:N(q),e:`兩個數都去掉一個 0：${b*q/10} ÷ ${b/10} = <b>${q}</b>`}},
 mdword(){if(Math.random()<.5){const a=R(105,480),b=R(12,40);return {q:story(`學校買了 ${b} 個書包，<br>每個 ${a} 元。`,'一共要付多少元？'),a:N(a*b,'元'),e:`${a} × ${b} = <b>${a*b}</b> 元`}}
   const b=R(12,36),q=R(5,30);return {q:story(`${b*q} 本作業簿，<br>平分給 ${b} 個班。`,'每班分到幾本？'),a:N(q,'本'),e:`${b*q} ÷ ${b} = <b>${q}</b> 本`}},
 ord(){const t=R(0,5);let q,v,e;
@@ -331,9 +344,9 @@ feq(){const d=R(2,6),n=R(1,d-1),k=R(2,5);return Math.random()<.5?{q:fill(`${fr(n
 fint(){const d=R(3,9),n=R(1,d-1),k=R(2,6);return {q:calc(`${k} × ${fr(n,d)}`),a:F(k*n,d,{mix:true}),e:`${k} 個 ${fr(n,d)} 是 ${fr(k*n,d)}${k*n>=d?` = ${frv(k*n,d,{mix:true})}`:''}`}},
 d2place(){const n=R(101,999);if(Math.random()<.5)return {q:`<div class="ask">${dec(n/100)} 是幾個 0.01？</div>`,a:N(n,'個'),e:`1 = 100 個 0.01。<br>${dec(n/100)} 是 <b>${n}</b> 個 0.01`};
   const k=pick([0,1]);const dg=k?Math.floor(n/10)%10:n%10;return {q:`<div class="big">${(n/100).toFixed(2)}</div><div class="ask"><b>${k?'十分位':'百分位'}</b>上的數字是幾？</div>`,a:N(dg),e:`小數點右邊第一位是十分位，第二位是百分位。<br>答案是 <b>${dg}</b>`}},
-dadd2(){const a=R(101,899),b=R(15,999-a);return {q:calc(`${(a/100).toFixed(2)} + ${dec(b/100)}`),a:N((a+b)/100),e:`小數點對齊再相加。<br>答案是 <b>${dec((a+b)/100)}</b>`}},
-dsub2(){const a=R(300,999),b=R(15,a-10);return {q:calc(`${dec(a/100)} − ${dec(b/100)}`),a:N((a-b)/100),e:`小數點對齊，位數不夠就補 0。<br>答案是 <b>${dec((a-b)/100)}</b>`}},
-dmul(){const a=Math.random()<.5?R(11,99)/10:R(101,499)/100,b=R(2,9);const sc=Number.isInteger(a*10+1e-9)?10:100;const v=Math.round(a*sc)*b/sc;return {q:calc(`${dec(a)} × ${b}`),a:N(v),e:`先當成整數算：${Math.round(a*sc)} × ${b} = ${Math.round(a*sc)*b}<br>再點回 ${sc===10?1:2} 位小數：<b>${dec(v)}</b>`}},
+dadd2(){const a=R(101,899),b=R(15,999-a);return {q:vcalc((a/100).toFixed(2),'+',dec(b/100)),a:N((a+b)/100),e:`小數點對齊再相加。<br>答案是 <b>${dec((a+b)/100)}</b>`}},
+dsub2(){const a=R(300,999),b=R(15,a-10);return {q:vcalc(dec(a/100),'−',dec(b/100)),a:N((a-b)/100),e:`小數點對齊，位數不夠就補 0。<br>答案是 <b>${dec((a-b)/100)}</b>`}},
+dmul(){const a=Math.random()<.5?R(11,99)/10:R(101,499)/100,b=R(2,9);const sc=Number.isInteger(a*10+1e-9)?10:100;const v=Math.round(a*sc)*b/sc;return {q:vcalc(dec(a),'×',b),a:N(v),e:`先當成整數算：${Math.round(a*sc)} × ${b} = ${Math.round(a*sc)*b}<br>再點回 ${sc===10?1:2} 位小數：<b>${dec(v)}</b>`}},
 dunit(){const t=R(0,2);if(t===0){const n=R(101,999);return {q:conv(`${dec(n/100)} 公尺 = □ 公分`),a:N(n,'公分'),e:`1 公尺 = 100 公分。<br>${dec(n/100)} × 100 = <b>${n}</b> 公分`}}
   if(t===1){const n=R(11,99);return {q:conv(`${dec(n/10)} 公斤 = □ 公克`),a:N(n*100,'公克'),e:`1 公斤 = 1000 公克。<br>${dec(n/10)} × 1000 = <b>${n*100}</b> 公克`}}
   const n=R(105,995);return {q:conv(`${n} 公分 = □ 公尺`),a:N(n/100,'公尺'),e:`100 公分 = 1 公尺。<br>${n} 公分 = <b>${dec(n/100)}</b> 公尺`}},
@@ -377,8 +390,8 @@ mxi(){const d=R(2,8),n=R(1,d-1),w=R(1,3),k=R(2,6);const N0=w*d+n;return {q:calc(
 idiv(){let a,b;do{a=R(1,15);b=R(2,12)}while(a%b===0);return {q:calc(`${a} ÷ ${b}`)+`<div class="tip">用最簡分數表示</div>`,a:F(a,b,{reduce:true,mix:true}),e:`${a} ÷ ${b} 可以寫成 ${fr(a,b)}${gcd(a,b)>1||a>b?`<br>化簡後：${frv(a,b,{reduce:true,mix:true})}`:''}`}},
 fword(){let a,b,c,d;do{b=R(2,9);d=R(2,6);a=R(1,b-1);c=R(1,d-1)}while(gcd(a,b)>1||gcd(c,d)>1);return {q:story(`一條緞帶長 ${fr(a,b)} 公尺，<br>用掉它的 ${fr(c,d)}。`,'用掉幾公尺？')+SIMP,a:F(a*c,b*d,{reduce:true,u:'公尺'}),e:`「${fr(a,b)} 的 ${fr(c,d)}」用乘法：<br>${fr(a,b)} × ${fr(c,d)} = ${frv(a*c,b*d,{reduce:true})} 公尺`}},
 fof(){const d=R(2,9),n=R(1,d-1),u=R(2,15);return {q:`<div class="ask">${d*u} 的 ${fr(n,d)} 是多少？</div>`,a:N(n*u),e:`${d*u} ÷ ${d} = ${u}（1 份）<br>${u} × ${n} = <b>${n*u}</b>（${n} 份）`}},
-dxd(){const a=R(11,99),b=R(11,99);return {q:calc(`${dec(a/10)} × ${dec(b/10)}`),a:N(a*b/100),e:`先當整數算：${a} × ${b} = ${a*b}<br>兩個數一共有 2 位小數，點回 2 位：<b>${dec(a*b/100)}</b>`}},
-dxd2(){const a=R(101,999),b=R(2,9);return {q:calc(`${(a/100).toFixed(2)} × ${dec(b/10)}`),a:N(a*b/1000),e:`先當整數算：${a} × ${b} = ${a*b}<br>一共有 3 位小數：<b>${dec(a*b/1000)}</b>`}},
+dxd(){const a=R(11,99),b=R(11,99);return {q:vcalc(dec(a/10),'×',dec(b/10)),a:N(a*b/100),e:`先當整數算：${a} × ${b} = ${a*b}<br>兩個數一共有 2 位小數，點回 2 位：<b>${dec(a*b/100)}</b>`}},
+dxd2(){const a=R(101,999),b=R(2,9);return {q:vcalc((a/100).toFixed(2),'×',dec(b/10)),a:N(a*b/1000),e:`先當整數算：${a} × ${b} = ${a*b}<br>一共有 3 位小數：<b>${dec(a*b/1000)}</b>`}},
 shift(){const m=R(11,999),s=R(1,2),k=pick([10,100,1000]);const x=m/10**s;const mul=Math.random()<.6;const v=mul?x*k:x/k;return {q:calc(`${dec(x)} ${mul?'×':'÷'} ${k}`),a:N(v),e:`${mul?'乘':'除以'} ${k}，小數點往${mul?'右':'左'}移 ${String(k).length-1} 位。<br>答案是 <b>${dec(v)}</b>`}},
 dword(){const p=R(15,95),k=R(12,48);return {q:story(`香蕉一公斤 ${p} 元。`,`買 ${dec(k/10)} 公斤要多少元？`),a:N(p*k/10,'元'),e:`${p} × ${dec(k/10)} = <b>${dec(p*k/10)}</b> 元`}},
 pct(){const t=R(0,2);if(t===0){const p=R(1,99);return {q:lead('寫成百分率')+`<div class="big">${dec(p/100)} = □ %</div>`,a:N(p,'%'),e:`小數乘 100，就是百分率。<br>${dec(p/100)} = <b>${p}</b>%`}}
@@ -429,9 +442,9 @@ fdf(){let a,b,c,d;do{b=R(2,9);d=R(2,9);a=R(1,b-1);c=R(1,d-1)}while(gcd(a,b)>1||g
 mdf(){const b=R(2,6),a=R(1,b-1),w=R(1,3),d=R(2,8),c=R(1,d-1);const N0=w*b+a;return {q:calc(`${fr(a,b,w)} ÷ ${fr(c,d)}`)+SIMP,a:F(N0*d,b*c,{reduce:true,mix:true}),e:`先化成假分數 ${fr(N0,b)}，再乘倒數 ${fr(d,c)}：<br>${frv(N0*d,b*c,{reduce:true,mix:true})}`}},
 fdword(){if(Math.random()<.5){const d=R(2,9),n=R(1,d-1),k=R(2,5);return {q:story(`${fr(n,d)} 公升的果汁，<br>平分裝成 ${k} 杯。`,'每杯有幾公升？')+SIMP,a:F(n,d*k,{reduce:true,u:'公升'}),e:`平分用除法：<br>${fr(n,d)} ÷ ${k} = ${frv(n,d*k,{reduce:true})} 公升`}}
   const d=R(2,6),n=R(1,d-1),q=R(3,12);const L=n*q;return {q:story(`一條彩帶長 ${frv(L,d,{mix:true,reduce:true})} 公尺，<br>每 ${fr(n,d)} 公尺剪一段。`,'可以剪成幾段？'),a:N(q,'段'),e:`看裡面有幾個 ${fr(n,d)}，用除法：<br>${fr(L,d)} ÷ ${fr(n,d)} = ${L} ÷ ${n} = <b>${q}</b> 段`}},
-ddi(){const q=R(11,999),k=R(2,9);return {q:calc(`${dec(q*k/100)} ÷ ${k}`),a:N(q/100),e:`商的小數點，要對齊被除數的小數點。<br>答案是 <b>${dec(q/100)}</b>（驗算：${dec(q/100)} × ${k} = ${dec(q*k/100)}）`}},
-idd(){let dv,q,n;do{dv=pick([0.2,0.4,0.5,0.25,0.8,1.5,2.5,0.6,1.2,0.75]);q=R(2,40);n=Math.round(dv*q*100)/100}while(!Number.isInteger(n));const k=dv*100%10?100:10;return {q:calc(`${n} ÷ ${dv}`),a:N(q),e:`兩個數都乘 ${k}，變成整數再除：<br>${n*k} ÷ ${Math.round(dv*k)} = <b>${q}</b>`}},
-ddd(){const d=R(2,25),q=R(2,60);const D=d/10,Q=q/10;const n=d*q/100;return {q:calc(`${dec(n)} ÷ ${dec(D)}`),a:N(Q),e:`兩個數都乘 10，除數變成整數：<br>${dec(n*10)} ÷ ${d} = <b>${dec(Q)}</b>`}},
+ddi(){const q=R(11,999),k=R(2,9);return {q:vdivq(dec(q*k/100),k),a:N(q/100),e:`商的小數點，要對齊被除數的小數點。<br>答案是 <b>${dec(q/100)}</b>（驗算：${dec(q/100)} × ${k} = ${dec(q*k/100)}）`}},
+idd(){let dv,q,n;do{dv=pick([0.2,0.4,0.5,0.25,0.8,1.5,2.5,0.6,1.2,0.75]);q=R(2,40);n=Math.round(dv*q*100)/100}while(!Number.isInteger(n));const k=dv*100%10?100:10;return {q:vdivq(n,dv),a:N(q),e:`兩個數都乘 ${k}，變成整數再除：<br>${n*k} ÷ ${Math.round(dv*k)} = <b>${q}</b>`}},
+ddd(){const d=R(2,25),q=R(2,60);const D=d/10,Q=q/10;const n=d*q/100;return {q:vdivq(dec(n),dec(D)),a:N(Q),e:`兩個數都乘 10，除數變成整數：<br>${dec(n*10)} ÷ ${d} = <b>${dec(Q)}</b>`}},
 dround(){let a,b;do{a=R(10,99);b=pick([3,6,7,9])}while(a%b===0);const v=Math.round(a/b*10)/10;return {q:lead('算出商，再四捨五入到<b>小數第一位</b>')+`<div class="big">${a} ÷ ${b}</div>`,a:N(v),e:`${a} ÷ ${b} = ${(a/b).toFixed(3)}…<br>看小數第二位來四捨五入：<b>${dec(v)}</b>`}},
 ddword(){const k=R(3,9),q=R(12,95);return {q:story(`${dec(k*q/10)} 公斤的米，<br>平分裝成 ${k} 袋。`,'每袋幾公斤？'),a:N(q/10,'公斤'),e:`${dec(k*q/10)} ÷ ${k} = <b>${dec(q/10)}</b> 公斤`}},
 rval(){let a,b;do{a=R(1,20);b=R(1,20)}while(a===b);return {q:lead('求<b>比值</b>')+`<div class="big">${a} : ${b}</div><div class="tip">用最簡分數或整數表示</div>`,a:F(a,b,{reduce:true,mix:true}),e:`比值 = 前項 ÷ 後項<br>${a} ÷ ${b} = ${frv(a,b,{reduce:true,mix:true})}`}},

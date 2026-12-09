@@ -329,6 +329,7 @@ function confetti(){const box=document.createElement('div');box.className='confe
 /* ---------- 唸題目（中文語音） ---------- */
 function speechText(html){
   const d=document.createElement('div');d.innerHTML=html.replace(/<br\s*\/?>/g,'，');
+  d.querySelectorAll('[aria-hidden]').forEach(x=>x.remove());
   d.querySelectorAll('.mx').forEach(m=>{const f=m.querySelector('.fr');const w=m.firstChild.textContent;m.replaceWith(`${w}又${f.children[1].textContent}分之${f.children[0].textContent}`)});
   d.querySelectorAll('.fr').forEach(f=>f.replaceWith(`${f.children[1].textContent}分之${f.children[0].textContent}`));
   d.querySelectorAll('div').forEach(x=>x.append('。'));
