@@ -43,6 +43,7 @@ W.forEach(w=>w.maps.forEach((m,mi)=>m.gens.forEach((g,gi)=>{let c=0;
 console.log(`選擇題轉換 ${conv} 題${never.length?`；無法轉換的題型：${[...new Set(never)].join('、')}`:''}`);
 // 判斷函式測試（複製 app.js 的 check）
 const src=fs.readFileSync(path.join(__dirname,'../js/app.js'),'utf8');
+try{new Function(src)}catch(e){bad++;console.log('app.js 語法錯誤：',e.message)}
 const body=src.slice(src.indexOf('const num='),src.indexOf('function submit'));
 const chk=new Function('gcd',body+';return check;')(gcd);
 const T=(a,vals,exp,c)=>{const r=chk(a,vals,c);if(r!==exp){bad++;console.log('check ✘',JSON.stringify(a),vals,'expected',exp)}};
