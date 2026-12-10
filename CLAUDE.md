@@ -59,5 +59,5 @@ study.js 新增：lesson（文法重點）/ input（打字作答：填空、翻�
 - manifest.json、sw.js（CACHE 前綴 sanshang-en-，改檔要 +1；新增音檔要加進 FILES）、icon.svg / icon-180.png / icon-512.png
 - 存檔 localStorage 前綴 ww1:
 - 練習模式 M：cards / test / listen / spell / sent / abc ＋ qa 看圖問答（buildQA 依單元句型出題）/ tf 聽聽對不對 / miss 缺字母 / dict 聽寫 / memo 翻翻牌 / hear 聽音找字母 / speed 60 秒快問快答（最佳紀錄 ww1:best:單元）；星星存 key(m)，abc、hear 不分單元
-- 字母發音：不用字母 mp3，speak() 對單一字母改用語音念「名稱. 大寫 is for 例字.」（LN 名稱、LW 例字，語速 ×0.85），避免 Z/C、M/N 聽不出來
+- 字母發音：不用字母 mp3，speak() 對單一字母用語音念字母名稱 LN（A 用大寫 "A"，其餘如 "bee"）；使用者要求只念名稱，不要加例字
 - KK 音標（使用者指定，三上英語用 KK，不用 IPA）：KK[單字]，主重音 ˋ、次重音 ˏ；kk 模式「看音標選單字／聽發音選音標」各半；單字卡也顯示 KK；新增單字要補 KK
