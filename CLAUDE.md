@@ -40,6 +40,8 @@ study.js 新增：lesson（文法重點）/ input（打字作答：填空、翻�
 ## 數學大冒險（math/，獨立 PWA）
 - math/index.html、math/css/math.css、math/manifest.json、math/sw.js（CACHE 前綴 math-quest-，改檔要 +1）
 - math/js/gen.js：題目產生器（全部原創、數字隨機）；答案型別 num / frac / multi / mc，每題附解說 e
+- math/js/avatar.js：原創角色（男生／女生）與配件 MQ_AV；24 種配件 × 5 色 = 120 個（item(i) 依序發放），slot：head/face/neck/back/hand；svg(kind,wear)
+- 裝扮存檔：S.kid、S.wear{slot:i}、S.got（第一次過某關 +1，舊進度依已過關數補發）；首頁第一次開啟選角色、「👕 換裝」頁、結算畫面「🎁 得到新配件」
 - math/js/curriculum.js：MQ_WORLDS（二~六年級：新手村、冒險森林、巨人山谷、魔法學院、王者城堡），每世界 6 張地圖，依 108 課綱年級重點；gens 切成 3 小關，魔王關混合全部
 - math/js/app.js：自選年級（全部開放、無分級測驗）、地圖依序解鎖（打敗上一張魔王）、小關 8 題（第一次答對數給星，錯題會在關末重出）、魔王 3 心 8 血、錯題本（自動插入之後的關卡；答對即移除）、存檔 localStorage key math-quest-v1
 - 題目文字要寫成孩子讀得懂的：用 lead('做什麼')、story(情境短句用 <br> 分行, 問句)、calc/fill/conv/CQ 這幾個版型；一句只講一件事，二、三年級用生活用語；應用題答案用 N(v,'單位') 讓單位顯示在答案格旁
@@ -50,7 +52,9 @@ study.js 新增：lesson（文法重點）/ input（打字作答：填空、翻�
 - 四捨五入（概數）是四年級才教：四年級以前不要出需要四捨五入、估算的題目（估估看已移除）
 - 生活應用題庫 LIFE（20 種情境，每種運算各 5 種）：NB.life*（算答案）、NB.sop*（看情境選 ＋－×÷）；二年級加減地圖只出 ＋－，學過乘法才出 ×，三年級起才有 ÷
 - 二、三年級應用題 word() 各有 6～8 種生活情境，避免題目重複
-- 每題有「✏️ 計算紙」：底部滑出的格子紙 canvas（筆、紅筆、擦、清除、收起），換題自動清空、作答時自動收起
+- 九九乘法表教學：showTable(g,焦點,重點排)（app.js），新手村世界頁有「📖 九九乘法表」、地圖有 lesson:[…] 時顯示「先學…的乘法」；選一排 → 每一句的圓點分組圖、口訣小提示、唸一句／唸整排、可點的 9×9 表
+- 乘法題 mulGens(T)：arr 看圖（排列）、skip 跳著數、comm 交換律、table 看九九表找「?」，另有 rep／mul／miss／cmp／word
+- 每題有「✏️ 計算紙」：幾乎全螢幕的格子紙 canvas，上方附縮小的題目（.sq），工具有筆、紅筆、擦、清除、收起；換題自動清空、作答時自動收起
 - 每題有「🔊 唸題目」（speechSynthesis zh-TW），speechText() 會把分數、×÷、□○ 轉成口語
 - 改題型後一定跑 `node math/tools/check-gen.js`（每題型生 400 題檢查答案與判題）
 

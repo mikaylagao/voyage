@@ -224,6 +224,19 @@ word(){const a=pick(T.filter(x=>x>1)),b=R(2,9);const c=pick([
   [`一盒雞蛋有 ${a} 顆。`,`${b} 盒有幾顆？`,'顆'],[`一張桌子坐 ${a} 人。`,`${b} 張桌子可以坐幾人？`,'人'],
   [`一包餅乾有 ${a} 片，<br>買了 ${b} 包。`,'一共有幾片？','片'],[`${nm()}每天看 ${a} 頁故事書。`,`${b} 天看了幾頁？`,'頁'],[`一串葡萄有 ${a} 顆。`,`${b} 串有幾顆？`,'顆']]);
   return {q:story(c[0],c[1]),a:N(a*b,c[2]),e:`一份是 ${a}，有 ${b} 份：<br>${a} × ${b} = <b>${a*b}</b> ${c[2]}`}},
+arr(){const a=pick(T.filter(x=>x>1)),b=R(2,6),em=pick(['🍎','⭐','🍓','🚗','🎈','🐟','🧁','🌼']);
+  let svg='';for(let i=0;i<b;i++)for(let j=0;j<a;j++)svg+=`<text x="${j*30+15}" y="${i*30+24}" text-anchor="middle" font-size="22">${em}</text>`;
+  const fig=`<svg class="fig wide" viewBox="0 0 ${a*30} ${b*30+4}" role="img" aria-hidden="true">${svg}</svg>`;
+  if(Math.random()<.5)return {q:lead('看圖算算看')+`<div class="ask">一排有 ${a} 個，有 ${b} 排。<br>一共有幾個？</div>`,fig,a:N(a*b,'個'),e:`${b} 排，每排 ${a} 個，就是 ${b} 個 ${a}：<br>${a} × ${b} = <b>${a*b}</b> 個`};
+  return {q:lead('看圖選算式')+`<div class="ask">一排有 ${a} 個，有 ${b} 排。<br>哪一個算式可以算出一共有幾個？</div>`,fig,a:MC(`${a} × ${b}`,[`${a} + ${b}`,`${a} × ${b+1}`,`${a+1} × ${b}`]),e:`每排 ${a} 個，有 ${b} 排，就是 ${b} 個 ${a}：<b>${a} × ${b}</b> = ${a*b}`}},
+skip(){const a=pick(T.filter(x=>x>1)),s0=R(1,5),seq=[0,1,2,3,4].map(i=>a*(s0+i)),k=R(1,4);
+  return {q:lead(`跳著數：${a} 的乘法`)+`<div class="big2">${seq.map((x,i)=>i===k?'□':x).join('、')}</div><div class="ask">□ 裡是多少？</div>`,a:N(seq[k]),e:`${a} 的乘法每次多 ${a}：<br>${a} × ${s0+k} = <b>${seq[k]}</b>`}},
+comm(){let a,b;do{a=pick(T.filter(x=>x>1));b=R(2,9)}while(a===b);return {q:fill(`${a} × ${b} = ${b} × □`),a:N(a),e:`交換兩個數，答案一樣：<br>${a} × ${b} = ${b} × ${a} = ${a*b}，□ 是 <b>${a}</b>`}},
+table(){const r=pick(T.filter(x=>x>0)),c=R(1,9);let t='';const W=10*28;
+  for(let i=0;i<10;i++)for(let j=0;j<10;j++){const x=j*28,y=i*28;const hd=i===0||j===0;const val=i===0&&j===0?'×':i===0?j:j===0?i:(i===r&&j===c?'?':i*j);
+    const cls=i===r&&j===c?'f-tq':hd?'f-th':i===r?'f-tr':'f-td';t+=`<rect x="${x}" y="${y}" width="28" height="28" class="${cls}"/><text x="${x+14}" y="${y+19}" text-anchor="middle" class="f-tt${i===r&&j===c?' q':''}">${val}</text>`}
+  const fig=`<svg class="fig wide" viewBox="-1 -1 ${W+2} ${W+2}" role="img" aria-hidden="true">${t}</svg>`;
+  return {q:lead('看九九乘法表')+`<div class="ask">表中「?」是多少？</div>`,fig,a:N(r*c),e:`「?」在 ${r} 那一排、${c} 那一行：<br>${r} × ${c} = <b>${r*c}</b>`}},
 cmp(){const a=pick(T),b=R(1,9),c=pick(T),d=R(1,9);return {q:CQ(`${a} × ${b} ○ ${c} × ${d}`),a:CMP(a*b,c*d),e:`先算出來：${a} × ${b} = ${a*b}，${c} × ${d} = ${c*d}。<br>所以填 ${a*b>c*d?'＞':a*b<c*d?'＜':'＝'}`}},
 }}
 const m258=mulGens([2,5,4,8]), m3697=mulGens([3,6,9,7,1,0]), mAll=mulGens([2,3,4,5,6,7,8,9]);

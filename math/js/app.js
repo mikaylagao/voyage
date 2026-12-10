@@ -1,7 +1,7 @@
 /* 數學大冒險：遊戲引擎（畫面、作答、星星、錯題本、存檔、安裝） */
 (function(){
 'use strict';
-const W=window.MQ_WORLDS, U=window.MQ_GEN.util, {fr,frv,gcd,dec,shuffle}=U;
+const W=window.MQ_WORLDS, AV=window.MQ_AV, U=window.MQ_GEN.util, {fr,frv,gcd,dec,shuffle}=U;
 const KEY='math-quest-v1';
 const NORMAL_Q=8, BOSS_HP=8, BOSS_HEARTS=3, REVIEW_IN_LEVEL=2, BOOK_CAP=60;
 const LV_NAME=['第 1 關','第 2 關','第 3 關','魔王關'];
@@ -11,6 +11,9 @@ const app=$('#app');
 /* ---------- 存檔 ---------- */
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1){s.stars=s.stars||{};s.wrong=(s.wrong||[]).filter(x=>!/估估看/.test(x.q));return s}/* 估估看已移除，舊錯題一併清掉 */}catch(e){}return {v:1,stars:{},wrong:[],sound:true,last:null,solved:0}}
 let S=load();
+/* 裝扮：S.kid 角色（boy/girl）、S.wear 穿戴、S.got 已拿到幾個配件（第一次過幾關就有幾個） */
+S.wear=S.wear||{};
+if(S.got==null){S.got=Math.min(AV.TOTAL,Object.values(S.stars).filter(x=>x>0).length)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
@@ -59,8 +62,8 @@ let view='home', cur={g:null}, P=null;
 function pushNav(){if(!(history.state&&history.state.mq))history.pushState({mq:1},'')}
 window.addEventListener('popstate',()=>{
   if(view==='play'){if(confirm('要離開這一關嗎？這一關的進度不會保存。')){P=null;showWorld(cur.g)}pushNav();return}
-  if(view==='result'||view==='book'){showWorld(cur.g);pushNav();return}
-  if(view==='world'){showHome();return}
+  if(view==='result'||view==='book'||view==='table'){stopSay();showWorld(cur.g);pushNav();return}
+  if(view==='world'||view==='wardrobe'){showHome();return}
 });
 
 function stars3(n,cls){let s='';for(let i=0;i<3;i++)s+=`<span class="${i<n?'st on':'st'}">★</span>`;return `<span class="stars ${cls||''}">${s}</span>`}
@@ -71,10 +74,11 @@ function showHome(){
   const total=W.reduce((a,w)=>a+worldStars(w),0);
   app.innerHTML=`<section class="screen home">
     <header class="hero">
-      <div class="logo">${monster('#1E6FD9',7,'mon logo-mon')}</div>
+      <div class="logo">${S.kid?AV.svg(S.kid,S.wear,'av hero-av'):monster('#1E6FD9',7,'mon logo-mon')}</div>
       <h1>數學大冒險</h1>
       <p>選一個年級出發！五個世界都已開放。</p>
       <div class="pill">★ 已收集 ${total} 顆星星</div>
+      <div><button class="dressbtn" id="bDress">👕 換裝　🎁 配件 ${S.got}/${AV.TOTAL}</button></div>
     </header>
     <div class="worlds">${W.map(w=>{const s=worldStars(w),max=w.maps.length*12;const cleared=w.maps.filter((m,mi)=>star(w.g,mi,3)>0).length;
       return `<button class="wcard" data-g="${w.g}" style="--c:${w.color};--d:${w.dark}">
@@ -92,9 +96,85 @@ function showHome(){
   </section>`;
   app.querySelectorAll('.wcard').forEach(b=>b.onclick=()=>{sfx.tap();S.last=+b.dataset.g;save();pushNav();showWorld(+b.dataset.g)});
   $('#bInstall').onclick=showInstall;
+  $('#bDress').onclick=()=>{sfx.tap();if(!S.kid)return showPicker();pushNav();showWardrobe()};
   $('#bSound').onclick=()=>{S.sound=!S.sound;save();showHome()};
-  $('#bReset').onclick=()=>{if(confirm('確定要清除所有星星和錯題紀錄嗎？')&&confirm('真的要清除嗎？清除後無法復原。')){S={v:1,stars:{},wrong:[],sound:S.sound,last:null,solved:0};save();showHome()}};
+  $('#bReset').onclick=()=>{if(confirm('確定要清除所有星星和錯題紀錄嗎？')&&confirm('真的要清除嗎？清除後無法復原。')){S={v:1,stars:{},wrong:[],sound:S.sound,last:null,solved:0,kid:S.kid,wear:{},got:0};save();showHome()}};
   window.scrollTo(0,0);
+  if(!S.kid)showPicker();
+}
+
+/* ---------- 選角色 ---------- */
+function showPicker(){
+  if($('.modal'))return;
+  const d=document.createElement('div');d.className='modal';
+  d.innerHTML=`<div class="mbox pick"><h3>選一個你的冒險夥伴</h3><p class="note">每過一關，就能拿到一個裝扮的配件！</p>
+    <div class="kids"><button class="kid" data-k="boy">${AV.svg('boy',{},'av')}<b>男生</b></button><button class="kid" data-k="girl">${AV.svg('girl',{},'av')}<b>女生</b></button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelectorAll('.kid').forEach(b=>b.onclick=()=>{sfx.ok();S.kid=b.dataset.k;save();d.remove();showHome()});
+}
+
+/* ---------- 換裝 ---------- */
+function showWardrobe(tab){
+  view='wardrobe';tab=tab||'all';
+  const got=Array.from({length:S.got},(_,i)=>AV.item(i)),list=got.filter(it=>tab==='all'||it.slot===tab);
+  app.innerHTML=`<section class="screen">
+    <div class="bar"><button class="bar-btn" id="bBack" aria-label="返回">‹</button><div class="grow"><b>👕 換裝</b><small>已收集 ${S.got} / ${AV.TOTAL} 個配件</small></div></div>
+    <div class="wpreview">${AV.svg(S.kid,S.wear,'av wav')}
+      <div class="wkid"><button class="tchip ${S.kid==='boy'?'on':''}" data-k="boy">男生</button><button class="tchip ${S.kid==='girl'?'on':''}" data-k="girl">女生</button><button class="tchip" id="bUndress">全部脫掉</button></div></div>
+    <div class="tchips wtabs">${[['all','全部']].concat(AV.SLOTS).map(([k,n])=>`<button class="tchip ${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>
+    ${S.got?`<div class="wgrid">${list.map(it=>`<button class="witem ${S.wear[it.slot]===it.i?'on':''}" data-i="${it.i}">${AV.svg(S.kid,{[it.slot]:it.i},'av mini')}<span>${it.name}</span></button>`).join('')}</div>`
+      :`<div class="empty"><p>還沒有配件喔！<br>去闖關，每過一關就能拿到一個 🎁</p></div>`}
+    ${S.got<AV.TOTAL?`<p class="note wleft">還有 ${AV.TOTAL-S.got} 個配件等你來拿，繼續闖關吧！</p>`:'<p class="note wleft">🏆 全部配件都收集完了！</p>'}
+  </section>`;
+  $('#bBack').onclick=()=>{history.state&&history.state.mq?history.back():showHome()};
+  app.querySelectorAll('.wkid [data-k]').forEach(b=>b.onclick=()=>{S.kid=b.dataset.k;save();showWardrobe(tab)});
+  $('#bUndress').onclick=()=>{S.wear={};save();showWardrobe(tab)};
+  app.querySelectorAll('.wtabs .tchip').forEach(b=>b.onclick=()=>showWardrobe(b.dataset.tab));
+  app.querySelectorAll('.witem').forEach(b=>b.onclick=()=>{sfx.tap();const it=AV.item(+b.dataset.i);if(S.wear[it.slot]===it.i)delete S.wear[it.slot];else S.wear[it.slot]=it.i;save();showWardrobe(tab)});
+  window.scrollTo(0,0);
+}
+
+/* ---------- 九九乘法表教學 ---------- */
+const TIPS={0:'0 乘任何數，答案都是 0。',1:'1 乘任何數，答案就是那個數。',2:'2 的乘法答案都是雙數，每次多 2。',3:'每次多 3：3、6、9、12、15…',
+  4:'4 的乘法，是 2 的乘法的兩倍。',5:'5 的乘法，答案的個位不是 5 就是 0。',6:'6 的乘法，是 3 的乘法的兩倍。',
+  7:'每次多 7。想不起來時可以交換：7 × 3 和 3 × 7 一樣。',8:'8 的乘法，是 4 的乘法的兩倍。',9:'9 的乘法：答案的十位和個位加起來都是 9（例如 9 × 4 = 36，3 + 6 = 9）。'};
+function dotsHTML(a,b){ // b 組，每組 a 個
+  if(a===0)return `<div class="tgrps">${Array(b).fill('<span class="grp empty">0</span>').join('')}</div>`;
+  return `<div class="tgrps">${Array.from({length:b},()=>`<span class="grp" style="grid-template-columns:repeat(${Math.min(a,5)},12px)">${'<i></i>'.repeat(a)}</span>`).join('')}</div>`;
+}
+function showTable(g,focus,rows){
+  view='table';cur.g=g;const w=world(g);setTheme(w);rows=rows||[];
+  let r=focus==null?2:focus,c=1;
+  app.innerHTML=`<section class="screen ttab">
+    <div class="bar"><button class="bar-btn" id="bBack" aria-label="返回">‹</button><div class="grow"><b>📖 九九乘法表</b><small>點一個數字，看看它的乘法</small></div></div>
+    <div class="tchips">${[2,3,4,5,6,7,8,9,1,0].map(n=>`<button class="tchip ${rows.includes(n)?'hl':''}" data-n="${n}">${n} 的乘法</button>`).join('')}</div>
+    <div class="tcard"><div class="tline" id="tLine"></div><div id="tDots"></div><p class="tsay" id="tSay"></p>
+      <div class="tnav"><button class="say" id="tPrev">◀</button><button class="say" id="tSpeak">🔊 唸這一句</button><button class="say" id="tNext">▶</button></div></div>
+    <div class="trow" id="tRow"></div>
+    <div class="ttip" id="tTip"></div>
+    <div class="tbtns"><button class="big-btn ghost" id="tAll">🔊 唸整排</button></div>
+    <h3 class="th3">九九乘法表</h3>
+    <div class="tgridwrap"><table class="tgrid"><tr><th>×</th>${[1,2,3,4,5,6,7,8,9].map(j=>`<th>${j}</th>`).join('')}</tr>
+      ${[1,2,3,4,5,6,7,8,9].map(i=>`<tr><th>${i}</th>${[1,2,3,4,5,6,7,8,9].map(j=>`<td data-r="${i}" data-c="${j}">${i*j}</td>`).join('')}</tr>`).join('')}</table></div>
+    <p class="note">橫的一排是「幾的乘法」，例如第 2 排就是 2 的乘法。交換兩個數答案一樣，所以表格沿著斜線對稱。</p>
+  </section>`;
+  const paint=()=>{
+    $('#tLine').innerHTML=`${r} × ${c} = <b>${r*c}</b>`;
+    $('#tDots').innerHTML=dotsHTML(r,c);
+    $('#tSay').textContent=`${c} 個 ${r}，是 ${r*c}`;
+    $('#tRow').innerHTML=[1,2,3,4,5,6,7,8,9].map(j=>`<button class="tl ${j===c?'on':''}" data-c="${j}">${r} × ${j} = ${r*j}</button>`).join('');
+    $('#tRow').querySelectorAll('.tl').forEach(b=>b.onclick=()=>{c=+b.dataset.c;paint();say(`${r} × ${c} = ${r*c}`)});
+    $('#tTip').innerHTML='💡 '+TIPS[r];
+    app.querySelectorAll('.tchip').forEach(b=>b.classList.toggle('on',+b.dataset.n===r));
+    app.querySelectorAll('.tgrid td').forEach(td=>{const i=+td.dataset.r,j=+td.dataset.c;td.className=(i===r&&j===c)?'cur':(i===r)?'row':''});
+  };
+  app.querySelectorAll('.tchip').forEach(b=>b.onclick=()=>{sfx.tap();r=+b.dataset.n;c=1;paint()});
+  app.querySelectorAll('.tgrid td').forEach(td=>td.onclick=()=>{r=+td.dataset.r;c=+td.dataset.c;paint();say(`${r} × ${c} = ${r*c}`)});
+  $('#tPrev').onclick=()=>{c=c>1?c-1:9;paint()};$('#tNext').onclick=()=>{c=c<9?c+1:1;paint()};
+  $('#tSpeak').onclick=()=>say(`${r} × ${c} = ${r*c}`);
+  $('#tAll').onclick=()=>say([1,2,3,4,5,6,7,8,9].map(j=>`${r} × ${j} = ${r*j}`).join('，'));
+  $('#bBack').onclick=()=>{stopSay();showWorld(g)};
+  paint();window.scrollTo(0,0);
 }
 
 /* ---------- 世界：地圖列表 ---------- */
@@ -105,9 +185,11 @@ function showWorld(g){
   app.innerHTML=`<section class="screen">
     <div class="bar"><button class="bar-btn" id="bBack" aria-label="回首頁">‹</button><div class="grow"><b>${w.icon} ${w.name}</b><small>${w.sub}</small></div><span class="pill sm">★ ${worldStars(w)}</span></div>
     <button class="bookbtn" id="bBook">📒 錯題本 <b>${nb}</b> 題 ${nb?'<span>去複習 ›</span>':'<span>目前沒有錯題</span>'}</button>
+    ${w.maps.some(m=>m.lesson)?'<button class="bookbtn" id="bTable">📖 九九乘法表 <span>先學一學 ›</span></button>':''}
     <div class="path">${w.maps.map((m,mi)=>{const open=mapOpen(g,mi);const done=star(g,mi,3)>0;
       return `<div class="mcard ${open?'':'locked'} ${done?'done':''}">
         <div class="mhead"><span class="micon">${open?m.icon:'🔒'}</span><div><small>地圖 ${mi+1}</small><b>${m.t}</b><p>${m.d}</p></div></div>
+        ${open&&m.lesson?`<button class="lessonbtn" data-mi="${mi}">📖 先學 ${m.lesson.filter(n=>n>1).join('、')} 的乘法</button>`:''}
         ${open?`<div class="levels">${[0,1,2,3].map(li=>{const o=lvOpen(g,mi,li),s=star(g,mi,li);
           return `<button class="lv ${li===3?'boss':''} ${o?'':'off'} ${s?'clear':''}" data-mi="${mi}" data-li="${li}" ${o?'':'disabled'}>
             ${li===3?monster(w.color,g*7+mi,'mon mini'):`<span class="lvn">${li+1}</span>`}
@@ -117,6 +199,8 @@ function showWorld(g){
   </section>`;
   $('#bBack').onclick=()=>{history.state&&history.state.mq?history.back():showHome()};
   $('#bBook').onclick=()=>{showBook(g)};
+  const bt=$('#bTable');if(bt)bt.onclick=()=>{sfx.tap();pushNav();showTable(g,2)};
+  app.querySelectorAll('.lessonbtn').forEach(b=>b.onclick=()=>{sfx.tap();pushNav();const L=w.maps[+b.dataset.mi].lesson;showTable(g,L[0],L)});
   app.querySelectorAll('.lv:not(.off)').forEach(b=>b.onclick=()=>{sfx.tap();startLevel(g,+b.dataset.mi,+b.dataset.li)});
   // 捲到目前進行中的地圖
   const firstOpen=[...app.querySelectorAll('.mcard')].filter(x=>!x.classList.contains('locked')&&!x.classList.contains('done')).shift();
@@ -187,7 +271,7 @@ function renderQ(){
     </div>
     ${q.a.t==='mc'?'':`<div class="pad">${['7','8','9','4','5','6','1','2','3','.','0','⌫'].map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')}
       ${B.n>1?'<button class="key next" data-k="next">下一格 ›</button>':''}<button class="key ok ${B.n>1?'':'full'}" data-k="ok">確定</button></div>`}
-    <div class="scratch" id="scr" aria-label="計算紙"><div class="sbar"><button data-t="pen" class="on">✏️ 筆</button><button data-t="red">🖍️ 紅筆</button><button data-t="erase">🧽 擦</button><button data-t="clear">🗑️ 清除</button><span class="grow"></span><button data-t="close" class="sclose">收起 ▾</button></div><canvas id="scv"></canvas></div>
+    <div class="scratch" id="scr" aria-label="計算紙"><div class="sbar"><button data-t="pen" class="on">✏️ 筆</button><button data-t="red">🖍️ 紅筆</button><button data-t="erase">🧽 擦</button><button data-t="clear">🗑️ 清除</button><span class="grow"></span><button data-t="close" class="sclose">收起 ▾</button></div><div class="sq" aria-hidden="true">${q.q}${q.fig?`<div class="qfig">${q.fig}</div>`:''}</div><canvas id="scv"></canvas></div>
     <div class="fb" id="fb"></div>
   </section>`;
   $('#bSay').onclick=()=>say(q.q);
@@ -323,8 +407,10 @@ function finish(win){
     const n=p.total,c=p.first;stars=c===n?3:c>=n-2?2:c>=Math.ceil(n/2)?1:0;
     title=stars?'過關了！':'再挑戰一次！';msg=`第一次就答對 ${c}/${n} 題。${stars?'':'答對一半以上就能過關。'}`;
   }
+  let gift=null;
   if(p.mode!=='review'&&stars){
     const k=lid(p.g,p.mi,p.li),before=S.stars[k]||0;
+    if(!before&&S.got<AV.TOTAL){gift=AV.item(S.got);S.got++}   // 第一次過這一關：送一個配件
     if(p.li===3&&!before&&p.mi+1<w.maps.length)unlock=`<div class="unlock">🗺️ 新地圖解鎖：${w.maps[p.mi+1].t}</div>`;
     if(p.li===3&&!before&&p.mi+1===w.maps.length)unlock=`<div class="unlock">🏆 ${w.name}全破！你是${w.sub}數學勇者！</div>`;
     if(stars>before)S.stars[k]=stars;save();
@@ -334,12 +420,13 @@ function finish(win){
   const canNext=stars&&nextLv&&lvOpen(p.g,nextLv[0],nextLv[1]);
   app.innerHTML=`<section class="screen result">
     <div class="rcard">
-      ${p.mode==='boss'?monster(w.color,p.g*7+p.mi,'mon big '+(win?'beaten':'')):''}
+      ${p.mode==='boss'?monster(w.color,p.g*7+p.mi,'mon big '+(win?'beaten':'')):S.kid&&stars?`<div class="rav ${stars?'cheer':''}">${AV.svg(S.kid,S.wear,'av')}</div>`:''}
       <h2>${title}</h2>
       ${p.mode==='review'?'':`<div class="bigstars">${[0,1,2].map(i=>`<span class="${i<stars?'st on':'st'}" style="animation-delay:${.2+i*.25}s">★</span>`).join('')}</div>`}
       <p>${msg}</p>${p.mode!=='review'&&p.mode!=='boss'?`<p class="note">${p.mi>=0?w.maps[p.mi].t+'・'+LV_NAME[p.li]:''}</p>`:''}
       ${p.reviewFixed&&p.mode!=='review'?`<p class="note">順便清掉 ${p.reviewFixed} 題錯題 📒</p>`:''}
       ${unlock}
+      ${gift?`<div class="gift"><div class="giftav">${AV.svg(S.kid||'boy',{[gift.slot]:gift.i},'av')}</div><div class="gtxt"><b>🎁 得到新配件！</b><span>${gift.name}</span>${S.kid?'<button class="say" id="bWear">馬上穿上</button>':''}</div></div>`:''}
       <div class="rbtns">
         ${canNext?`<button class="big-btn" id="bNextLv">下一關 ›</button>`:''}
         ${p.mode==='review'?(bookOf(p.g).length?`<button class="big-btn" id="bAgain">再複習一輪</button>`:''):`<button class="big-btn ${canNext?'ghost':''}" id="bAgain">${stars?'再玩一次':'再挑戰'}</button>`}
@@ -348,6 +435,7 @@ function finish(win){
     </div>
   </section>`;
   if(stars)confetti();
+  const bw=$('#bWear');if(bw)bw.onclick=()=>{S.wear[gift.slot]=gift.i;save();bw.textContent='已經穿上 ✓';bw.disabled=true;const r=$('.rav');if(r)r.innerHTML=AV.svg(S.kid,S.wear,'av')};
   if(canNext)$('#bNextLv').onclick=()=>startLevel(p.g,nextLv[0],nextLv[1]);
   const ag=$('#bAgain');if(ag)ag.onclick=()=>p.mode==='review'?startReview(p.g):startLevel(p.g,p.mi,p.li);
   $('#bMap').onclick=()=>showWorld(p.g);
