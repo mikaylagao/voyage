@@ -481,7 +481,7 @@ prism(){const b=R(3,12),h=2*R(1,6),H=R(3,15);if(Math.random()<.5)return {q:story
 
 /* ======================================================
    評量常見題型（題目原創，只借用題型）：
-   數字卡、估估看、填運算符號、選出正確的算式、價目表、
+   數字卡、填運算符號、選出正確的算式、價目表、
    找一樣大的分數、和哪個算式一樣；另有 toTF() 把題目改成判斷對錯
    ====================================================== */
 const SHOP=[['🍎','蘋果'],['🧃','果汁'],['✏️','鉛筆'],['📒','筆記本'],['🍙','飯糰'],['🍪','餅乾'],['🧸','小熊'],['⚽','足球'],['🖍️','蠟筆'],['🥛','牛奶'],['🎈','氣球'],['🧩','拼圖'],['🍦','冰淇淋'],['🎒','書包']];
@@ -507,13 +507,6 @@ function digitsGen(n){return function digits(){
   const v=+sorted.join('');const nm0=['','','','三','四','五'][n];
   return {q:lead('數字卡')+`<div class="cards">${ds.map(d=>`<span class="dcard">${d}</span>`).join('')}</div><div class="ask">每張卡用一次，<br>排出<b>${big?'最大':'最小'}</b>的${nm0}位數是多少？</div>`,a:N(v),
     e:big?`最大：大的數字放前面。<br>答案是 <b>${v}</b>`:`最小：小的數字放前面${ds.includes(0)?'，但 0 不能放在最前面':''}。<br>答案是 <b>${v}</b>`};
-}}
-function estGen(lo,hi){return function est(){
-  const ok=x=>{const r=x%100;return r<40||r>60};let a,b,op;
-  do{a=R(lo,hi);b=R(lo,hi);op=Math.random()<.5?'+':'−';if(op==='−'&&a<b)[a,b]=[b,a]}while(!ok(a)||!ok(b)||a===b);
-  const ra=Math.round(a/100)*100,rb=Math.round(b/100)*100;const v=op==='+'?ra+rb:ra-rb;if(v<=0)return est();
-  const w=shuffle([v+100,v-100,v+200,v-200].filter(x=>x>0)).concat([v+300]).slice(0,3).map(String);
-  return {q:lead('估估看')+`<div class="big2">${a} ${op} ${b}</div><div class="ask">答案大約是多少？</div>`,a:MC(String(v),shuffle(w)),e:`${a} 大約是 ${ra}，${b} 大約是 ${rb}。<br>${ra} ${op} ${rb} = <b>${v}</b>`};
 }}
 function opGen(ops,lvl){return function op(){
   let a,b,o,c,k=0;
@@ -559,7 +552,7 @@ samediv(){let a,b,c,d;do{b=R(2,9);d=R(2,9);a=R(1,b-1);c=R(1,d-1)}while(gcd(a,b)>
   return {q:lead('想一想')+`<div class="big">${fr(a,b)} ÷ ${fr(c,d)}</div><div class="ask">和哪一個算式的答案一樣？</div>`,a:MC(ok,[`${fr(b,a)} × ${fr(d,c)}`,`${fr(a,b)} × ${fr(c,d)}`,`${fr(b,a)} × ${fr(c,d)}`]),e:`除以一個分數，等於乘它的倒數：<br>÷ ${fr(c,d)} 變成 × ${fr(d,c)}，前面的 ${fr(a,b)} 不變。`}},
 });
 const NB={shop2:shopGen(12,88,0),shop2m:shopGen(2,9,2),shop3:shopGen(25,480,1),digits3:digitsGen(3),digits4:digitsGen(4),digits5:digitsGen(5),
-  est2:estGen(110,880),est3:estGen(1100,8800),op2:opGen(['+','−','×'],0),op3:opGen(['+','−','×','÷'],1),expr2:exprGen(2),expr3:exprGen(3),expr4:exprGen(4)};
+op2:opGen(['+','−','×'],0),op3:opGen(['+','−','×','÷'],1),expr2:exprGen(2),expr3:exprGen(3),expr4:exprGen(4)};
 /* 判斷對錯：把填數字的題目改成「某某說答案是…，說得對嗎？」 */
 function toTF(q){
   if(q.a.t!=='num')return q;const m=toMC(q);if(m===q)return q;

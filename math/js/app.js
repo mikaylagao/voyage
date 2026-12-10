@@ -9,7 +9,7 @@ const $=s=>document.querySelector(s);
 const app=$('#app');
 
 /* ---------- 存檔 ---------- */
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1){s.stars=s.stars||{};s.wrong=s.wrong||[];return s}}catch(e){}return {v:1,stars:{},wrong:[],sound:true,last:null,solved:0}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1){s.stars=s.stars||{};s.wrong=(s.wrong||[]).filter(x=>!/估估看/.test(x.q));return s}/* 估估看已移除，舊錯題一併清掉 */}catch(e){}return {v:1,stars:{},wrong:[],sound:true,last:null,solved:0}}
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
