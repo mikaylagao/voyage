@@ -60,4 +60,4 @@ study.js 新增：lesson（文法重點）/ input（打字作答：填空、翻�
 - 存檔 localStorage 前綴 ww1:
 - 練習模式 M：cards / test / listen / spell / sent / abc ＋ qa 看圖問答（buildQA 依單元句型出題）/ tf 聽聽對不對 / miss 缺字母 / dict 聽寫 / memo 翻翻牌 / hear 聽音找字母 / speed 60 秒快問快答（最佳紀錄 ww1:best:單元）；星星存 key(m)，abc、hear 不分單元
 - 字母發音：不用字母 mp3，speak() 對單一字母用語音念字母名稱 LN（A 用大寫 "A"，其餘如 "bee"）；使用者要求只念名稱，不要加例字
-- KK 音標（使用者指定，三上英語用 KK，不用 IPA）：KK[單字]，主重音 ˋ、次重音 ˏ；kk 模式「看音標選單字／聽發音選音標」各半；單字卡也顯示 KK；新增單字要補 KK
+- KK 音標（使用者指定，三上英語用 KK，不用 IPA）：KK[單字]、KL[字母名稱]，主重音 ˋ、次重音 ˏ；kk 模式 = 單字 6 題（看音標選單字／聽發音選音標）＋字母 4 題（看音標選字母／聽字母選音標，干擾選項 lOpts 優先挑同韻母組 KG）；單字卡、字母配對、聽音找字母也顯示 KK；新增單字要補 KK
