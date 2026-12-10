@@ -268,3 +268,37 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .f-tag{fill:#FFD98A}
 .f-lbl.s{font-size:13px}
 .claim b{color:var(--ink)}
+/* 九九乘法表教學 */
+.lessonbtn{width:100%;margin-top:10px;background:color-mix(in srgb,var(--gold) 22%,var(--card));border:2px solid color-mix(in srgb,var(--gold) 60%,var(--line));border-radius:14px;padding:8px 12px;font-weight:800;font-size:15px;text-align:left}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.tchip{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:6px 11px;font-weight:800;font-size:14px}
+.tchip.hl{border-color:var(--gold)}
+.tchip.on{background:var(--wc);color:#fff;border-color:var(--wd)}
+.tcard{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:14px;text-align:center;box-shadow:0 4px 0 var(--line)}
+.tline{font-size:40px;font-weight:900;letter-spacing:.02em}
+.tline b{color:var(--wc)}
+.tgrps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
+.grp{display:grid;grid-template-columns:repeat(5,12px);gap:3px;padding:5px;border:2px dashed color-mix(in srgb,var(--wc) 55%,var(--line));border-radius:10px}
+.grp i{width:12px;height:12px;border-radius:50%;background:#F0506E;display:block}
+.grp.empty{display:grid;place-items:center;width:34px;height:26px;font-weight:800;color:var(--soft)}
+.tsay{margin:6px 0;color:var(--soft);font-weight:700}
+.tnav{display:flex;gap:8px;justify-content:center}
+.trow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px}
+.tl{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 2px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.tl.on{background:var(--wc);color:#fff;border-color:var(--wd)}
+.ttip{margin:12px 0 8px;background:color-mix(in srgb,var(--gold) 18%,var(--card));border-radius:14px;padding:10px 12px;font-weight:700;line-height:1.6}
+.tbtns{margin:6px 0}
+.th3{margin:18px 0 8px}
+.tgridwrap{overflow-x:auto}
+.tgrid{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;background:var(--card)}
+.tgrid th,.tgrid td{border:1px solid var(--line);text-align:center;padding:6px 0;min-width:30px}
+.tgrid th{background:var(--chip)}
+.tgrid td{cursor:pointer}
+.tgrid td.row{background:color-mix(in srgb,var(--wc) 16%,var(--card))}
+.tgrid td.cur{background:var(--wc);color:#fff}
+.f-th{fill:var(--chip);stroke:var(--line)}
+.f-td{fill:var(--figfill);stroke:var(--line)}
+.f-tr{fill:color-mix(in srgb,var(--wc) 16%,var(--figfill));stroke:var(--line)}
+.f-tq{fill:#FFD98A;stroke:#B9781A;stroke-width:2}
+.f-tt{fill:var(--fig);font-size:12px;font-weight:700}
+.f-tt.q{fill:#13223A;font-size:15px;font-weight:900}

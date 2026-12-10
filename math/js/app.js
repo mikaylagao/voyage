@@ -59,7 +59,7 @@ let view='home', cur={g:null}, P=null;
 function pushNav(){if(!(history.state&&history.state.mq))history.pushState({mq:1},'')}
 window.addEventListener('popstate',()=>{
   if(view==='play'){if(confirm('要離開這一關嗎？這一關的進度不會保存。')){P=null;showWorld(cur.g)}pushNav();return}
-  if(view==='result'||view==='book'){showWorld(cur.g);pushNav();return}
+  if(view==='result'||view==='book'||view==='table'){stopSay();showWorld(cur.g);pushNav();return}
   if(view==='world'){showHome();return}
 });
 
@@ -97,6 +97,49 @@ function showHome(){
   window.scrollTo(0,0);
 }
 
+/* ---------- 九九乘法表教學 ---------- */
+const TIPS={0:'0 乘任何數，答案都是 0。',1:'1 乘任何數，答案就是那個數。',2:'2 的乘法答案都是雙數，每次多 2。',3:'每次多 3：3、6、9、12、15…',
+  4:'4 的乘法，是 2 的乘法的兩倍。',5:'5 的乘法，答案的個位不是 5 就是 0。',6:'6 的乘法，是 3 的乘法的兩倍。',
+  7:'每次多 7。想不起來時可以交換：7 × 3 和 3 × 7 一樣。',8:'8 的乘法，是 4 的乘法的兩倍。',9:'9 的乘法：答案的十位和個位加起來都是 9（例如 9 × 4 = 36，3 + 6 = 9）。'};
+function dotsHTML(a,b){ // b 組，每組 a 個
+  if(a===0)return `<div class="tgrps">${Array(b).fill('<span class="grp empty">0</span>').join('')}</div>`;
+  return `<div class="tgrps">${Array.from({length:b},()=>`<span class="grp" style="grid-template-columns:repeat(${Math.min(a,5)},12px)">${'<i></i>'.repeat(a)}</span>`).join('')}</div>`;
+}
+function showTable(g,focus,rows){
+  view='table';cur.g=g;const w=world(g);setTheme(w);rows=rows||[];
+  let r=focus==null?2:focus,c=1;
+  app.innerHTML=`<section class="screen ttab">
+    <div class="bar"><button class="bar-btn" id="bBack" aria-label="返回">‹</button><div class="grow"><b>📖 九九乘法表</b><small>點一個數字，看看它的乘法</small></div></div>
+    <div class="tchips">${[2,3,4,5,6,7,8,9,1,0].map(n=>`<button class="tchip ${rows.includes(n)?'hl':''}" data-n="${n}">${n} 的乘法</button>`).join('')}</div>
+    <div class="tcard"><div class="tline" id="tLine"></div><div id="tDots"></div><p class="tsay" id="tSay"></p>
+      <div class="tnav"><button class="say" id="tPrev">◀</button><button class="say" id="tSpeak">🔊 唸這一句</button><button class="say" id="tNext">▶</button></div></div>
+    <div class="trow" id="tRow"></div>
+    <div class="ttip" id="tTip"></div>
+    <div class="tbtns"><button class="big-btn ghost" id="tAll">🔊 唸整排</button></div>
+    <h3 class="th3">九九乘法表</h3>
+    <div class="tgridwrap"><table class="tgrid"><tr><th>×</th>${[1,2,3,4,5,6,7,8,9].map(j=>`<th>${j}</th>`).join('')}</tr>
+      ${[1,2,3,4,5,6,7,8,9].map(i=>`<tr><th>${i}</th>${[1,2,3,4,5,6,7,8,9].map(j=>`<td data-r="${i}" data-c="${j}">${i*j}</td>`).join('')}</tr>`).join('')}</table></div>
+    <p class="note">橫的一排是「幾的乘法」，例如第 2 排就是 2 的乘法。交換兩個數答案一樣，所以表格沿著斜線對稱。</p>
+  </section>`;
+  const paint=()=>{
+    $('#tLine').innerHTML=`${r} × ${c} = <b>${r*c}</b>`;
+    $('#tDots').innerHTML=dotsHTML(r,c);
+    $('#tSay').textContent=`${c} 個 ${r}，是 ${r*c}`;
+    $('#tRow').innerHTML=[1,2,3,4,5,6,7,8,9].map(j=>`<button class="tl ${j===c?'on':''}" data-c="${j}">${r} × ${j} = ${r*j}</button>`).join('');
+    $('#tRow').querySelectorAll('.tl').forEach(b=>b.onclick=()=>{c=+b.dataset.c;paint();say(`${r} × ${c} = ${r*c}`)});
+    $('#tTip').innerHTML='💡 '+TIPS[r];
+    app.querySelectorAll('.tchip').forEach(b=>b.classList.toggle('on',+b.dataset.n===r));
+    app.querySelectorAll('.tgrid td').forEach(td=>{const i=+td.dataset.r,j=+td.dataset.c;td.className=(i===r&&j===c)?'cur':(i===r)?'row':''});
+  };
+  app.querySelectorAll('.tchip').forEach(b=>b.onclick=()=>{sfx.tap();r=+b.dataset.n;c=1;paint()});
+  app.querySelectorAll('.tgrid td').forEach(td=>td.onclick=()=>{r=+td.dataset.r;c=+td.dataset.c;paint();say(`${r} × ${c} = ${r*c}`)});
+  $('#tPrev').onclick=()=>{c=c>1?c-1:9;paint()};$('#tNext').onclick=()=>{c=c<9?c+1:1;paint()};
+  $('#tSpeak').onclick=()=>say(`${r} × ${c} = ${r*c}`);
+  $('#tAll').onclick=()=>say([1,2,3,4,5,6,7,8,9].map(j=>`${r} × ${j} = ${r*j}`).join('，'));
+  $('#bBack').onclick=()=>{stopSay();showWorld(g)};
+  paint();window.scrollTo(0,0);
+}
+
 /* ---------- 世界：地圖列表 ---------- */
 function setTheme(w){document.documentElement.style.setProperty('--wc',w.color);document.documentElement.style.setProperty('--wd',w.dark)}
 function showWorld(g){
@@ -105,9 +148,11 @@ function showWorld(g){
   app.innerHTML=`<section class="screen">
     <div class="bar"><button class="bar-btn" id="bBack" aria-label="回首頁">‹</button><div class="grow"><b>${w.icon} ${w.name}</b><small>${w.sub}</small></div><span class="pill sm">★ ${worldStars(w)}</span></div>
     <button class="bookbtn" id="bBook">📒 錯題本 <b>${nb}</b> 題 ${nb?'<span>去複習 ›</span>':'<span>目前沒有錯題</span>'}</button>
+    ${w.maps.some(m=>m.lesson)?'<button class="bookbtn" id="bTable">📖 九九乘法表 <span>先學一學 ›</span></button>':''}
     <div class="path">${w.maps.map((m,mi)=>{const open=mapOpen(g,mi);const done=star(g,mi,3)>0;
       return `<div class="mcard ${open?'':'locked'} ${done?'done':''}">
         <div class="mhead"><span class="micon">${open?m.icon:'🔒'}</span><div><small>地圖 ${mi+1}</small><b>${m.t}</b><p>${m.d}</p></div></div>
+        ${open&&m.lesson?`<button class="lessonbtn" data-mi="${mi}">📖 先學 ${m.lesson.filter(n=>n>1).join('、')} 的乘法</button>`:''}
         ${open?`<div class="levels">${[0,1,2,3].map(li=>{const o=lvOpen(g,mi,li),s=star(g,mi,li);
           return `<button class="lv ${li===3?'boss':''} ${o?'':'off'} ${s?'clear':''}" data-mi="${mi}" data-li="${li}" ${o?'':'disabled'}>
             ${li===3?monster(w.color,g*7+mi,'mon mini'):`<span class="lvn">${li+1}</span>`}
@@ -117,6 +162,8 @@ function showWorld(g){
   </section>`;
   $('#bBack').onclick=()=>{history.state&&history.state.mq?history.back():showHome()};
   $('#bBook').onclick=()=>{showBook(g)};
+  const bt=$('#bTable');if(bt)bt.onclick=()=>{sfx.tap();pushNav();showTable(g,2)};
+  app.querySelectorAll('.lessonbtn').forEach(b=>b.onclick=()=>{sfx.tap();pushNav();const L=w.maps[+b.dataset.mi].lesson;showTable(g,L[0],L)});
   app.querySelectorAll('.lv:not(.off)').forEach(b=>b.onclick=()=>{sfx.tap();startLevel(g,+b.dataset.mi,+b.dataset.li)});
   // 捲到目前進行中的地圖
   const firstOpen=[...app.querySelectorAll('.mcard')].filter(x=>!x.classList.contains('locked')&&!x.classList.contains('done')).shift();

@@ -6,8 +6,8 @@ window.MQ_WORLDS=[
 {g:2,name:'新手村',sub:'二年級',color:'#2EB872',dark:'#1E8F56',icon:'🏡',maps:[
   {t:'1000 以內的數',d:'百、十、一的位值，數數與比大小',icon:'🔢',boss:'數字史萊姆',gens:[g2.place,g2.digit,NB.digits3,g2.count,g2.money,g2.cmp,g2.most]},
   {t:'加加減減',d:'二、三位數加減（進位、退位）',icon:'➕',boss:'加減蘑菇王',gens:[g2.add2,g2.sub2,NB.sop2a,g2.add3,g2.sub3,NB.life2a,NB.op2,g2.miss,g2.word,NB.expr2]},
-  {t:'乘法練習場（一）',d:'2、5、4、8 的乘法',icon:'✖️',boss:'跳跳兔隊長',gens:[m258.rep,m258.mul,m258.miss,m258.cmp,m258.word,NB.shop2m]},
-  {t:'乘法練習場（二）',d:'3、6、9、7、1、0 的乘法',icon:'🧮',boss:'九九蛇',gens:[m3697.rep,m3697.mul,m3697.miss,m3697.cmp,mAll.word,NB.sop2,NB.op2]},
+  {t:'乘法練習場（一）',d:'2、5、4、8 的乘法',icon:'✖️',boss:'跳跳兔隊長',lesson:[2,5,4,8],gens:[m258.arr,m258.rep,m258.skip,m258.mul,m258.miss,m258.comm,m258.cmp,m258.table,m258.word,NB.shop2m]},
+  {t:'乘法練習場（二）',d:'3、6、9、7、1、0 的乘法',icon:'🧮',boss:'九九蛇',lesson:[3,6,9,7,1,0],gens:[m3697.arr,m3697.rep,m3697.skip,m3697.mul,m3697.miss,m3697.comm,m3697.cmp,m3697.table,mAll.word,NB.sop2,NB.op2]},
   {t:'長度與時間',d:'公尺與公分、認識時鐘、時間量',icon:'⏰',boss:'滴答鐘怪',gens:[g2.cmm,g2.len,g2.clock,g2.dur,g2.days,g2.clock]},
   {t:'村莊市集',d:'錢幣、兩步驟問題、平分與分數初步',icon:'🛒',boss:'糖果大盜',gens:[g2.change,NB.shop2,NB.life2,g2.two,g2.mulplus,NB.sop2,NB.expr2,g2.share,g2.unitfrac,NB.life2]},
 ]},
