@@ -90,7 +90,7 @@ header p{margin:0 0 10px;color:var(--mute);font-size:13px}
 .word b{color:var(--pri)}
 </style>
 <section id="stage"></section>
-<p class="note">點任何單字或 🔊 都能聽發音。聽不到聲音時，請把手機靜音鍵關掉、音量調大，再點一次 🔊。<br>版本 v3</p>
+<p class="note">點任何單字或 🔊 都能聽發音。聽不到聲音時，請把手機靜音鍵關掉、音量調大，再點一次 🔊。<br>版本 v4</p>
 </main>
 <script>
 const U=[
@@ -117,7 +117,8 @@ function ss(k,v){try{localStorage.setItem("ww1:"+k,v)}catch(e){}}
 let rate=+gs("rate")||.8,vname=gs("voice")||"",vs=[];
 function voice(){return vs.find(v=>v.name==vname)||vs.find(v=>v.lang=="en-US")||vs[0]}
 let au=null;
-function speak(t){const k=t.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");try{if(!au)au=new Audio();au.pause();au.onerror=()=>tts(t);au.src="audio/"+k+".mp3";au.playbackRate=rate<.7?.75:rate>=1?1.15:1;const p=au.play();if(p&&p.catch)p.catch(()=>{})}catch(e){tts(t)}}
+const LN={A:"ay",B:"bee",C:"see",D:"dee",E:"ee",F:"eff",G:"gee",H:"aitch",I:"eye",J:"jay",K:"kay",L:"el",M:"em",N:"en",O:"oh",P:"pee",Q:"cue",R:"are",S:"ess",T:"tee",U:"you",V:"vee",W:"double you",X:"ex",Y:"why",Z:"zee"};
+function speak(t){if(canSpeak&&/^[a-z]$/i.test(t)){try{if(au)au.pause()}catch(e){}return tts(LN[t.toUpperCase()])}const k=t.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");try{if(!au)au=new Audio();au.pause();au.onerror=()=>tts(t);au.src="audio/"+k+".mp3";au.playbackRate=rate<.7?.75:rate>=1?1.15:1;const p=au.play();if(p&&p.catch)p.catch(()=>{})}catch(e){tts(t)}}
 function tts(t){if(!canSpeak)return;try{const s=new SpeechSynthesisUtterance(t);s.lang="en-US";s.rate=rate;const v=voice();if(v){s.voice=v;s.lang=v.lang}speechSynthesis.cancel();speechSynthesis.speak(s)}catch(e){}}
 function setUI(){const sp=[[.55,"🐢 慢"],[.8,"🙂 一般"],[1,"🐇 快"]];const cur=voice();
  $("set").innerHTML=`<span class="zh" style="flex:none">發音</span>`+sp.map(x=>`<button class="tab ${rate==x[0]?"on":""}" data-r="${x[0]}">${x[1]}</button>`).join("")+(false?`<select id="vsel" style="flex:none;font:inherit;font-size:15px;padding:8px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);max-width:200px">`+vs.map(v=>`<option value="${v.name}" ${cur&&v.name==cur.name?"selected":""}>${v.name}（${v.lang.slice(-2)=="GB"?"英式":v.lang.slice(-2)=="US"?"美式":v.lang}）</option>`).join("")+`</select>`:"")}
