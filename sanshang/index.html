@@ -88,9 +88,12 @@ header p{margin:0 0 10px;color:var(--mute);font-size:13px}
 .mc.good{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}
 .word{font-size:40px;font-weight:800;letter-spacing:4px;margin:6px 0}
 .word b{color:var(--pri)}
+.kk{display:block;font-family:"Lucida Grande","Arial Unicode MS","Charis SIL","Doulos SIL",Arial,sans-serif;color:var(--sec);font-size:15px}
+.kk.big2{font-size:36px;font-weight:700;margin:10px 0}
+.opt.line.kk{font-size:22px;color:var(--ink)}
 </style>
 <section id="stage"></section>
-<p class="note">點任何單字或 🔊 都能聽發音。聽不到聲音時，請把手機靜音鍵關掉、音量調大，再點一次 🔊。<br>版本 v4</p>
+<p class="note">點任何單字或 🔊 都能聽發音。聽不到聲音時，請把手機靜音鍵關掉、音量調大，再點一次 🔊。<br>版本 v8</p>
 </main>
 <script>
 const U=[
@@ -107,7 +110,7 @@ const U=[
 {n:"Christmas",t:"聖誕節",w:[["Christmas tree","聖誕樹","🎄"],["Santa Claus","聖誕老人","🎅"],["snowman","雪人","⛄"],["star","星星","⭐"],["stocking","聖誕襪","🧦"]],
  s:[["Merry Christmas!","聖誕快樂！"]]}
 ];
-const M=[["cards","📖 單字卡"],["test","📝 評量練習"],["listen","👂 聽音選圖"],["spell","✏️ 拼字"],["sent","🧩 句子排排看"],["abc","🔤 字母配對"],["qa","💬 看圖問答"],["tf","⭕ 聽聽對不對"],["miss","🔍 缺了哪個字母"],["dict","🎧 聽寫"],["memo","🃏 翻翻牌"],["hear","🔠 聽音找字母"],["speed","⏱️ 60 秒快問快答"]];
+const M=[["cards","📖 單字卡"],["test","📝 評量練習"],["listen","👂 聽音選圖"],["spell","✏️ 拼字"],["sent","🧩 句子排排看"],["abc","🔤 字母配對"],["qa","💬 看圖問答"],["tf","⭕ 聽聽對不對"],["miss","🔍 缺了哪個字母"],["dict","🎧 聽寫"],["memo","🃏 翻翻牌"],["hear","🔠 聽音找字母"],["speed","⏱️ 60 秒快問快答"],["kk","🗣️ KK 音標"]];
 const AZ="ABCDEFGHIJKLMNOPQRSTUVWXYZ",GL=["abc","hear"],key=x=>(GL.includes(x)?x:u)+":"+x;let tmr=null;
 let u=0,m="cards",qs=[],qi=0,score=0,first=true;
 const $=id=>document.getElementById(id),stage=$("stage");
@@ -117,9 +120,9 @@ function ss(k,v){try{localStorage.setItem("ww1:"+k,v)}catch(e){}}
 let rate=+gs("rate")||.8,vname=gs("voice")||"",vs=[];
 function voice(){return vs.find(v=>v.name==vname)||vs.find(v=>v.lang=="en-US")||vs[0]}
 let au=null;
-const LN={A:"ay",B:"bee",C:"see",D:"dee",E:"ee",F:"eff",G:"gee",H:"aitch",I:"eye",J:"jay",K:"kay",L:"el",M:"em",N:"en",O:"oh",P:"pee",Q:"cue",R:"are",S:"ess",T:"tee",U:"you",V:"vee",W:"double you",X:"ex",Y:"why",Z:"zee"};
+const LN={A:"A",B:"bee",C:"see",D:"dee",E:"ee",F:"eff",G:"gee",H:"aitch",I:"eye",J:"jay",K:"kay",L:"el",M:"em",N:"en",O:"oh",P:"pee",Q:"cue",R:"are",S:"ess",T:"tee",U:"you",V:"vee",W:"double you",X:"ex",Y:"why",Z:"zee"};
 function speak(t){if(canSpeak&&/^[a-z]$/i.test(t)){try{if(au)au.pause()}catch(e){}return tts(LN[t.toUpperCase()])}const k=t.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");try{if(!au)au=new Audio();au.pause();au.onerror=()=>tts(t);au.src="audio/"+k+".mp3";au.playbackRate=rate<.7?.75:rate>=1?1.15:1;const p=au.play();if(p&&p.catch)p.catch(()=>{})}catch(e){tts(t)}}
-function tts(t){if(!canSpeak)return;try{const s=new SpeechSynthesisUtterance(t);s.lang="en-US";s.rate=rate;const v=voice();if(v){s.voice=v;s.lang=v.lang}speechSynthesis.cancel();speechSynthesis.speak(s)}catch(e){}}
+function tts(t,k){if(!canSpeak)return;try{const s=new SpeechSynthesisUtterance(t);s.lang="en-US";s.rate=rate*(k||1);const v=voice();if(v){s.voice=v;s.lang=v.lang}speechSynthesis.cancel();speechSynthesis.speak(s)}catch(e){}}
 function setUI(){const sp=[[.55,"🐢 慢"],[.8,"🙂 一般"],[1,"🐇 快"]];const cur=voice();
  $("set").innerHTML=`<span class="zh" style="flex:none">發音</span>`+sp.map(x=>`<button class="tab ${rate==x[0]?"on":""}" data-r="${x[0]}">${x[1]}</button>`).join("")+(false?`<select id="vsel" style="flex:none;font:inherit;font-size:15px;padding:8px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);max-width:200px">`+vs.map(v=>`<option value="${v.name}" ${cur&&v.name==cur.name?"selected":""}>${v.name}（${v.lang.slice(-2)=="GB"?"英式":v.lang.slice(-2)=="US"?"美式":v.lang}）</option>`).join("")+`</select>`:"")}
 function loadV(){try{vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){vs=[]}setUI()}
@@ -145,14 +148,22 @@ function start(){
  if(m=="tf")qs=shuf(un.w.concat(un.w)).slice(0,8).map(w=>({w,s:Math.random()<.5?w:shuf(un.w.filter(v=>v!=w))[0]}));
  if(m=="hear")qs=shuf(AZ.split("")).slice(0,8);
  if(m=="qa")qs=buildQA();
+ if(m=="kk")qs=shuf(shuf(un.w).slice(0,6).map((w,i)=>({w,t:i%2?"hear":"read"})).concat(shuf(AZ.split("")).slice(0,4).map((L,i)=>({L,t:i%2?"lhear":"lread"}))));
  if(m=="sent")qs=shuf(un.s);
  if(m=="abc")qs=shuf("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")).slice(0,8);
  if(m=="test")qs=buildTest();
  ask();
 }
+const KK={one:"wʌn",two:"tu",three:"θri",four:"for",five:"faɪv",six:"sɪks",seven:"ˋsɛvən",eight:"et",nine:"naɪn",ten:"tɛn",
+angry:"ˋæŋgrɪ",happy:"ˋhæpɪ",sad:"sæd",hungry:"ˋhʌŋgrɪ",thirsty:"ˋθɝstɪ",ball:"bɔl",car:"kɑr",doll:"dɑl",kite:"kaɪt",robot:"ˋrobət","yo-yo":"ˋjoˏjo",
+blue:"blu",green:"grin",pink:"pɪŋk",purple:"ˋpɝpḷ",red:"rɛd",yellow:"ˋjɛlo","Christmas tree":"ˋkrɪsməs tri","Santa Claus":"ˋsæntə klɔz",snowman:"ˋsnoˏmæn",star:"stɑr",stocking:"ˋstɑkɪŋ"};
+const KL={A:"e",B:"bi",C:"si",D:"di",E:"i",F:"ɛf",G:"dʒi",H:"etʃ",I:"aɪ",J:"dʒe",K:"ke",L:"ɛl",M:"ɛm",N:"ɛn",O:"o",P:"pi",Q:"kju",R:"ɑr",S:"ɛs",T:"ti",U:"ju",V:"vi",W:"ˋdʌbḷju",X:"ɛks",Y:"waɪ",Z:"zi"};
+const KG=["BCDEGPTVZ","AHJK","FLMNSX","IY","QUW","OR"];
+const kk=w=>`[${KK[w[0]]}]`,kl=L=>`[${KL[L]}]`;
+function lOpts(L){const g=KG.find(x=>x.includes(L)),same=shuf(g.split("").filter(c=>c!=L)),rest=shuf(AZ.split("").filter(c=>c!=L&&!g.includes(c)));return shuf([L,...same.concat(rest).slice(0,2)])}
 function cards(){
  const un=U[u];
- stage.innerHTML=`<div class="grid">`+un.w.map((w,i)=>`<button class="wcard" data-s="${w[0]}">${pic(w)}<span class="en">${w[0]}</span><span class="zh">${w[1]}</span></button>`).join("")+`</div><div class="sec">💬 句型</div>`+un.s.map(s=>`<button class="sent" data-s="${s[0].replace(/"/g,"&quot;")}"><span class="en">🔊 ${s[0]}</span><span class="zh">${s[1]}</span></button>`).join("");
+ stage.innerHTML=`<div class="grid">`+un.w.map((w,i)=>`<button class="wcard" data-s="${w[0]}">${pic(w)}<span class="en">${w[0]}</span><span class="kk">${kk(w)}</span><span class="zh">${w[1]}</span></button>`).join("")+`</div><div class="sec">💬 句型</div>`+un.s.map(s=>`<button class="sent" data-s="${s[0].replace(/"/g,"&quot;")}"><span class="en">🔊 ${s[0]}</span><span class="zh">${s[1]}</span></button>`).join("");
 }
 stage.addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b)speak(b.dataset.s)});
 function head(){return `<div class="prog"><span>第 ${qi+1} / ${qs.length} 題</span><span>答對 ${score}</span></div>`}
@@ -173,7 +184,21 @@ function ask(){
  if(m=="hear"){
   const opts=shuf([q,...shuf(AZ.split("").filter(c=>c!=q)).slice(0,3)]);
   stage.innerHTML=head()+`<div class="q"><button class="say" data-s="${q.toLowerCase()}">🔊 聽一聽</button><div class="zh">聽到的是哪個字母？</div></div><div class="grid">`+opts.map(c=>`<button class="opt" data-a="${c}"><span class="big" style="font-size:40px">${c}${c.toLowerCase()}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
-  speak(q.toLowerCase());return pick(q);
+  speak(q.toLowerCase());return pick(q,`${q}${q.toLowerCase()} ${kl(q)}`);
+ }
+ if(m=="kk"&&q.L){
+  const o=lOpts(q.L);
+  if(q.t=="lread"){stage.innerHTML=head()+`<div class="lab">看 KK 音標，選出正確的字母</div><div class="q"><div class="kk big2">${kl(q.L)}</div></div><div class="grid3">`+o.map(c=>`<button class="opt" data-a="${c}"><span class="big" style="font-size:36px">${c}${c.toLowerCase()}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+   return pick(q.L,`${q.L}${q.L.toLowerCase()} ${kl(q.L)}`,q.L.toLowerCase())}
+  stage.innerHTML=head()+`<div class="lab">聽字母的發音，選出正確的 KK 音標</div><div class="q"><div class="big">${q.L}${q.L.toLowerCase()}</div><button class="say" data-s="${q.L.toLowerCase()}">🔊 聽一聽</button></div><div class="col">`+o.map(c=>`<button class="opt line kk" data-a="${c}">${kl(c)}</button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  speak(q.L.toLowerCase());return pick(q.L,`${q.L}${q.L.toLowerCase()} ${kl(q.L)}`);
+ }
+ if(m=="kk"){
+  const W=un.w,o=shuf([q.w,...shuf(W.filter(v=>v!=q.w)).slice(0,2)]);
+  if(q.t=="read"){stage.innerHTML=head()+`<div class="lab">看 KK 音標，選出正確的單字</div><div class="q"><div class="kk big2">${kk(q.w)}</div></div><div class="col">`+o.map(v=>`<button class="opt line" data-a="${v[0]}">${v[0]}</button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+   return pick(q.w[0],`${q.w[0]}（${q.w[1]}）`,q.w[0])}
+  stage.innerHTML=head()+`<div class="lab">聽發音，選出正確的 KK 音標</div><div class="q">${pic(q.w)}<button class="say" data-s="${q.w[0]}">🔊 聽一聽</button></div><div class="col">`+o.map(v=>`<button class="opt line kk" data-a="${v[0]}">${kk(v)}</button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  speak(q.w[0]);return pick(q.w[0],`${q.w[0]} ${kk(q.w)}`);
  }
  if(m=="qa"){
   stage.innerHTML=head()+`<div class="q">${q.p}<button class="say" data-s="${q.q}">🔊 ${q.q}</button><div class="zh">選出正確的回答</div></div><div class="col">`+q.o.map(a=>`<button class="opt line" data-a="${a}">${a}</button>`).join("")+`</div><div class="msg" id="msg"></div>`;
@@ -186,7 +211,7 @@ function ask(){
  }else if(m=="abc"){
   const low=Math.random()<.5,show=low?q.toLowerCase():q,ans=low?q:q.toLowerCase();
   const pool=shuf("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").filter(c=>c!=q)).slice(0,3).map(c=>low?c:c.toLowerCase());
-  stage.innerHTML=head()+`<div class="q"><div class="big">${show}</div><button class="say" data-s="${q.toLowerCase()}">🔊</button><div class="zh">找出它的${low?"大寫":"小寫"}</div></div><div class="grid">`+shuf([ans,...pool]).map(c=>`<button class="opt" data-a="${c}"><span class="big" style="font-size:44px">${c}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
+  stage.innerHTML=head()+`<div class="q"><div class="big">${show}</div><div class="kk" style="font-size:20px">${kl(q)}</div><button class="say" data-s="${q.toLowerCase()}">🔊</button><div class="zh">找出它的${low?"大寫":"小寫"}</div></div><div class="grid">`+shuf([ans,...pool]).map(c=>`<button class="opt" data-a="${c}"><span class="big" style="font-size:44px">${c}</span></button>`).join("")+`</div><div class="msg" id="msg"></div>`;
   pick(ans);
  }else{
   const isS=m=="sent",isD=m=="dict",text=q[0];
