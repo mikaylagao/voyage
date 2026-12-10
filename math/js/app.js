@@ -271,7 +271,7 @@ function renderQ(){
     </div>
     ${q.a.t==='mc'?'':`<div class="pad">${['7','8','9','4','5','6','1','2','3','.','0','⌫'].map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')}
       ${B.n>1?'<button class="key next" data-k="next">下一格 ›</button>':''}<button class="key ok ${B.n>1?'':'full'}" data-k="ok">確定</button></div>`}
-    <div class="scratch" id="scr" aria-label="計算紙"><div class="sbar"><button data-t="pen" class="on">✏️ 筆</button><button data-t="red">🖍️ 紅筆</button><button data-t="erase">🧽 擦</button><button data-t="clear">🗑️ 清除</button><span class="grow"></span><button data-t="close" class="sclose">收起 ▾</button></div><canvas id="scv"></canvas></div>
+    <div class="scratch" id="scr" aria-label="計算紙"><div class="sbar"><button data-t="pen" class="on">✏️ 筆</button><button data-t="red">🖍️ 紅筆</button><button data-t="erase">🧽 擦</button><button data-t="clear">🗑️ 清除</button><span class="grow"></span><button data-t="close" class="sclose">收起 ▾</button></div><div class="sq" aria-hidden="true">${q.q}${q.fig?`<div class="qfig">${q.fig}</div>`:''}</div><canvas id="scv"></canvas></div>
     <div class="fb" id="fb"></div>
   </section>`;
   $('#bSay').onclick=()=>say(q.q);
