@@ -553,12 +553,63 @@ samediv(){let a,b,c,d;do{b=R(2,9);d=R(2,9);a=R(1,b-1);c=R(1,d-1)}while(gcd(a,b)>
 });
 const NB={shop2:shopGen(12,88,0),shop2m:shopGen(2,9,2),shop3:shopGen(25,480,1),digits3:digitsGen(3),digits4:digitsGen(4),digits5:digitsGen(5),
 op2:opGen(['+','−','×'],0),op3:opGen(['+','−','×','÷'],1),expr2:exprGen(2),expr3:exprGen(3),expr4:exprGen(4)};
+/* ======================================================
+   生活應用題庫：同一批情境可出成
+   lifeGen  → 算出答案（填數字）
+   sopGen   → 判斷要用哪一個運算符號（a ○ b）
+   L = 年級難度：2 二年級、3 三年級、4 四年級
+   ====================================================== */
+const NUMS={ // 依年級給數字
+  add:L=>L===2?[R(15,60),R(12,39)]:L===3?[R(120,800),R(105,900)]:[R(1200,8000),R(1050,9000)],
+  sub:L=>{const [a,b]=L===2?[R(40,99),R(11,35)]:L===3?[R(300,999),R(105,280)]:[R(3000,9999),R(1050,2800)];return [a,b]},
+  mul:L=>L===2?[R(2,9),R(2,9)]:L===3?[R(12,85),R(3,9)]:[R(105,480),R(12,35)],
+  div:L=>{const b=L===4?R(12,35):R(2,9),q=L===2?R(2,9):L===3?R(4,25):R(5,28);return [b*q,b]},
+};
+const LIFE=[
+ {op:'+',f:(L,p)=>{const [a,b]=NUMS.add(L);return {st:`停車場有 ${a} 輛車，<br>又開進來 ${b} 輛。`,ask:'現在停車場有幾輛車？',a,b,u:'輛'}}},
+ {op:'+',f:(L,p)=>{const [a,b]=NUMS.add(L);return {st:`${p}早上走了 ${a} 步，<br>下午走了 ${b} 步。`,ask:'這一天一共走了幾步？',a,b,u:'步'}}},
+ {op:'+',f:(L,p)=>{const [a,b]=NUMS.add(L);return {st:`一件上衣 ${a} 元，<br>一條褲子 ${b} 元。`,ask:'兩件一起買，要多少元？',a,b,u:'元'}}},
+ {op:'+',f:(L,p)=>{const [a,b]=NUMS.add(L);return {st:`魚缸裡有 ${a} 條小魚，<br>爸爸又放進 ${b} 條。`,ask:'現在魚缸裡有幾條小魚？',a,b,u:'條'}}},
+ {op:'+',f:(L,p)=>{const [a,b]=NUMS.add(L);return {st:`園遊會第一天來了 ${a} 人，<br>第二天來了 ${b} 人。`,ask:'兩天一共來了幾人？',a,b,u:'人'}}},
+ {op:'−',f:(L,p)=>{const [a,b]=NUMS.sub(L);return {st:`${p}有 ${a} 元，<br>買玩具花了 ${b} 元。`,ask:'還剩多少元？',a,b,u:'元'}}},
+ {op:'−',f:(L,p)=>{const [a,b]=NUMS.sub(L);return {st:`書架上有 ${a} 本書，<br>被借走了 ${b} 本。`,ask:'書架上還剩幾本書？',a,b,u:'本'}}},
+ {op:'−',f:(L,p)=>{const a=L===2?R(120,160):R(140,175),b=a-R(5,30);return {st:`哥哥身高 ${a} 公分，<br>弟弟身高 ${b} 公分。`,ask:'哥哥比弟弟高幾公分？',a,b,u:'公分'}}},
+ {op:'−',f:(L,p)=>{const [a,b]=NUMS.sub(L);return {st:`電影院有 ${a} 個座位，<br>已經坐了 ${b} 人。`,ask:'還有幾個空位？',a,b,u:'個'}}},
+ {op:'−',f:(L,p)=>{const [a,b]=NUMS.sub(L);return {st:`一捲毛線長 ${a} 公分，<br>織圍巾用掉 ${b} 公分。`,ask:'還剩幾公分？',a,b,u:'公分'}}},
+ {op:'×',f:(L,p)=>{const [a,b]=NUMS.mul(L);return {st:`一包糖果有 ${a} 顆，<br>買了 ${b} 包。`,ask:'一共有幾顆糖果？',a,b,u:'顆'}}},
+ {op:'×',f:(L,p)=>{const b=L===2?R(2,9):L===3?R(12,25):R(105,250);return {st:`一輛汽車有 4 個輪子，<br>停車場有 ${b} 輛汽車。`,ask:'一共有幾個輪子？',a:4,b,u:'個'}}},
+ {op:'×',f:(L,p)=>{const [a,b]=NUMS.mul(L);return {st:`公園每排種 ${a} 棵樹，<br>種了 ${b} 排。`,ask:'一共種了幾棵樹？',a,b,u:'棵'}}},
+ {op:'×',f:(L,p)=>{const [a,b]=NUMS.mul(L);return {st:`一盒蛋糕 ${a} 元，<br>${p}買了 ${b} 盒。`,ask:'一共要付多少元？',a,b,u:'元'}}},
+ {op:'×',f:(L,p)=>{const b=L===2?R(2,9):L===3?R(10,30):R(52,99);return {st:`1 個星期有 7 天。`,ask:`${b} 個星期一共有幾天？`,a:7,b,u:'天'}}},
+ {op:'÷',f:(L,p)=>{const [a,b]=NUMS.div(L);return {st:`${a} 顆蘋果，<br>平分給 ${b} 個人。`,ask:'每人分到幾顆？',a,b,u:'顆'}}},
+ {op:'÷',f:(L,p)=>{const [a,b]=NUMS.div(L);return {st:`班上有 ${a} 位同學，<br>每 ${b} 人分成一組。`,ask:'可以分成幾組？',a,b,u:'組'}}},
+ {op:'÷',f:(L,p)=>{const [a,b]=NUMS.div(L);return {st:`一枝筆 ${b} 元，<br>${p}有 ${a} 元。`,ask:'剛好可以買幾枝筆？',a,b,u:'枝'}}},
+ {op:'÷',f:(L,p)=>{const [a,b]=NUMS.div(L);return {st:`一條緞帶長 ${a} 公分，<br>每 ${b} 公分剪成一段。`,ask:'可以剪成幾段？',a,b,u:'段'}}},
+ {op:'÷',f:(L,p)=>{const [a,b]=NUMS.div(L);return {st:`${a} 張貼紙，<br>平分給 ${b} 個小朋友。`,ask:'每人分到幾張？',a,b,u:'張'}}},
+];
+const OPWHY={'+':'把兩個數量合起來（又、一共、兩樣一起），用加法。','−':'拿走一些、還剩多少、比多少，用減法。','×':'每一份一樣多，有好幾份，用乘法。','÷':'平分、每幾個分成一份，用除法。'};
+const calcOp=(a,o,b)=>o==='+'?a+b:o==='−'?a-b:o==='×'?a*b:a/b;
+function pickLife(ops,L){const t=pick(LIFE.filter(x=>ops.includes(x.op)));const d=t.f(L,nm());return Object.assign(d,{op:t.op,v:calcOp(d.a,t.op,d.b)})}
+function lifeGen(ops,L){return function life(){
+  const d=pickLife(ops,L);
+  return {q:story(d.st,d.ask),a:N(d.v,d.u),e:`${OPWHY[d.op]}<br>${d.a} ${d.op} ${d.b} = <b>${d.v}</b> ${d.u}`};
+}}
+function sopGen(ops,L){return function sop(){
+  const d=pickLife(ops,L);const opts=ops.slice();
+  return {q:lead('要用哪一個符號來算？')+story(d.st,d.ask)+`<div class="big">${d.a} ○ ${d.b} = ?</div>`,a:{t:'mc',cmp:true,opts,v:opts.indexOf(d.op)},
+    e:`${OPWHY[d.op]}<br>所以填 <b>${d.op}</b>：${d.a} ${d.op} ${d.b} = ${d.v} ${d.u}`};
+}}
+Object.assign(NB,{
+  life2a:lifeGen(['+','−'],2),life2:lifeGen(['+','−','×'],2),life3a:lifeGen(['+','−'],3),life3m:lifeGen(['+','−','×'],3),life3:lifeGen(['+','−','×','÷'],3),life4:lifeGen(['+','−','×','÷'],4),
+  sop2a:sopGen(['+','−'],2),sop2:sopGen(['+','−','×'],2),sop3:sopGen(['+','−','×','÷'],3),sop4:sopGen(['+','−','×','÷'],4),
+});
+
 /* 判斷對錯：把填數字的題目改成「某某說答案是…，說得對嗎？」 */
 function toTF(q){
   if(q.a.t!=='num')return q;const m=toMC(q);if(m===q)return q;
   const right=Math.random()<.5,okTxt=m.a.opts[m.a.v],shown=right?okTxt:m.a.opts.find((o,i)=>i!==m.a.v),who=nm();
   return Object.assign({},q,{q:q.q+`<div class="claim">${who}說：「答案是 <b>${shown}</b>。」</div><div class="ask">${who}說得對嗎？</div>`,
-    a:{t:'mc',cmp:true,opts:['○ 對','✕ 不對'],v:right?0:1},e:(right?`${who}說得對！`:`${who}說錯了，正確答案是 <b>${okTxt}</b>。`)+'<br>'+q.e,mcFrom:'tf'});
+    a:{t:'mc',cmp:true,tf:true,opts:['○ 對','✕ 不對'],v:right?0:1},e:(right?`${who}說得對！`:`${who}說錯了，正確答案是 <b>${okTxt}</b>。`)+'<br>'+q.e,mcFrom:'tf'});
 }
 
 /* ======================================================

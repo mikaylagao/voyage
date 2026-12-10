@@ -183,7 +183,7 @@ function renderQ(){
     <div class="qcard ${q.review?'rev':''}">
       <div class="qtop">${q.review?'<span class="tag">📒 錯題再挑戰</span>':q.retry?'<span class="tag">🔁 再試一次</span>':'<span></span>'}<span class="qtools"><button class="say" id="bScr">✏️ 計算紙</button><button class="say" id="bSay">🔊 唸題目</button></span></div>
       <div class="qtext">${q.q}</div>${q.fig?`<div class="qfig">${q.fig}</div>`:''}
-      ${q.a.t==='mc'?`<div class="opts ${q.a.cmp?'cmp':''} ${q.a.cmp&&q.a.opts.length===4?'c4':''} ${q.a.cmp&&q.a.opts.length===2?'c2':''}">${q.a.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`:B.html}
+      ${q.a.t==='mc'?`<div class="opts ${q.a.cmp?'cmp':''} ${q.a.cmp&&q.a.opts.length===4?'c4':''} ${q.a.cmp&&q.a.opts.length===2?'c2':''} ${q.a.tf?'tf':''}">${q.a.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`:B.html}
     </div>
     ${q.a.t==='mc'?'':`<div class="pad">${['7','8','9','4','5','6','1','2','3','.','0','⌫'].map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')}
       ${B.n>1?'<button class="key next" data-k="next">下一格 ›</button>':''}<button class="key ok ${B.n>1?'':'full'}" data-k="ok">確定</button></div>`}
