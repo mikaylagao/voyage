@@ -337,3 +337,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sq .qfig{max-width:180px;margin-top:4px}
 .sq .fig.wide{max-height:110px}
 .sq .tip,.sq .sr{display:none}
+.bkcode{width:100%;min-height:74px;border:2px solid var(--line);border-radius:12px;padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);word-break:break-all;resize:vertical;margin:8px 0}
+.mbox h4{margin:14px 0 2px}
+.kname{display:inline-block;margin:4px auto 2px;background:var(--card);border:2px dashed var(--line);color:var(--ink);border-radius:999px;padding:5px 14px;font-size:17px;font-weight:700}
+.wpreview .kname{display:block;background:var(--bg);border-color:var(--line);color:var(--ink);margin-top:8px}
+.nmin{width:100%;font-size:22px;text-align:center;padding:10px;border:3px solid var(--line);border-radius:14px;margin:10px 0;background:var(--bg);color:var(--ink)}

@@ -41,7 +41,8 @@ study.js 新增：lesson（文法重點）/ input（打字作答：填空、翻�
 - math/index.html、math/css/math.css、math/manifest.json、math/sw.js（CACHE 前綴 math-quest-，改檔要 +1）
 - math/js/gen.js：題目產生器（全部原創、數字隨機）；答案型別 num / frac / multi / mc，每題附解說 e
 - math/js/avatar.js：原創角色（男生／女生）與配件 MQ_AV；24 種配件 × 5 色 = 120 個（item(i) 依序發放），slot：head/face/neck/back/hand；svg(kind,wear)
-- 裝扮存檔：S.kid、S.wear{slot:i}、S.got（第一次過某關 +1，舊進度依已過關數補發）；首頁第一次開啟選角色、「👕 換裝」頁、結算畫面「🎁 得到新配件」
+- 裝扮存檔：S.kid、S.name（孩子的名字，最多 10 字，首頁／換裝頁可改，過關標題會叫名字）、S.wear{slot:i}、S.got（第一次過某關 +1；每次開啟都會補到至少等於已過關數，配件不會少）
+- 保留進度：sw.js 網頁／js／css 走網路優先（有新版自動重新整理，不必刪掉圖示重裝）；save() 存不下時先丟最舊的錯題再存；首頁「💾 備份進度」產生備份碼 MQ1-…（星星、配件、角色、名字），貼回即可還原（星星取較多）；首頁第一次開啟選角色、「👕 換裝」頁、結算畫面「🎁 得到新配件」
 - math/js/curriculum.js：MQ_WORLDS（二~六年級：新手村、冒險森林、巨人山谷、魔法學院、王者城堡），每世界 6 張地圖，依 108 課綱年級重點；gens 切成 3 小關，魔王關混合全部
 - math/js/app.js：自選年級（全部開放、無分級測驗）、地圖依序解鎖（打敗上一張魔王）、小關 8 題（第一次答對數給星，錯題會在關末重出）、魔王 3 心 8 血、錯題本（自動插入之後的關卡；答對即移除）、存檔 localStorage key math-quest-v1
 - 題目文字要寫成孩子讀得懂的：用 lead('做什麼')、story(情境短句用 <br> 分行, 問句)、calc/fill/conv/CQ 這幾個版型；一句只講一件事，二、三年級用生活用語；應用題答案用 N(v,'單位') 讓單位顯示在答案格旁

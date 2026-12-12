@@ -13,8 +13,14 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)
 let S=load();
 /* 裝扮：S.kid 角色（boy/girl）、S.wear 穿戴、S.got 已拿到幾個配件（第一次過幾關就有幾個） */
 S.wear=S.wear||{};
-if(S.got==null){S.got=Math.min(AV.TOTAL,Object.values(S.stars).filter(x=>x>0).length)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const clearedCount=()=>Object.values(S.stars).filter(x=>x>0).length;
+S.got=Math.min(AV.TOTAL,Math.max(S.got||0,clearedCount()));   // 配件至少等於已過關數
+function save(){
+  for(let k=0;k<6;k++){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){
+    if(!S.wrong||!S.wrong.length)break;   // 存不下：先丟掉最舊的一半錯題（星星、配件一定要存得下）
+    S.wrong.sort((a,b)=>a.t-b.t);S.wrong=S.wrong.slice(Math.ceil(S.wrong.length/2))}}
+  return false;
+}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
 const lid=(g,mi,li)=>`${g}-${mi}-${li}`;
@@ -76,6 +82,7 @@ function showHome(){
     <header class="hero">
       <div class="logo">${S.kid?AV.svg(S.kid,S.wear,'av hero-av'):monster('#1E6FD9',7,'mon logo-mon')}</div>
       <h1>數學大冒險</h1>
+      <button class="kname" id="bName">${S.name?`${S.kid==='boy'?'👦':'👧'} ${myName()} 的冒險 ✏️`:'✏️ 寫上你的名字'}</button>
       <p>選一個年級出發！五個世界都已開放。</p>
       <div class="pill">★ 已收集 ${total} 顆星星</div>
       <div><button class="dressbtn" id="bDress">👕 換裝　🎁 配件 ${S.got}/${AV.TOTAL}</button></div>
@@ -89,6 +96,7 @@ function showHome(){
         <span class="go">›</span></button>`}).join('')}</div>
     <div class="tools">
       <button class="tbtn" id="bInstall">📲 裝到手機</button>
+      <button class="tbtn" id="bBackup">💾 備份進度</button>
       <button class="tbtn" id="bSound">${S.sound?'🔊 音效開':'🔈 音效關'}</button>
       <button class="tbtn" id="bReset">🗑️ 重新開始</button>
     </div>
@@ -96,11 +104,55 @@ function showHome(){
   </section>`;
   app.querySelectorAll('.wcard').forEach(b=>b.onclick=()=>{sfx.tap();S.last=+b.dataset.g;save();pushNav();showWorld(+b.dataset.g)});
   $('#bInstall').onclick=showInstall;
+  $('#bBackup').onclick=showBackup;
+  $('#bName').onclick=()=>{sfx.tap();askName()};
   $('#bDress').onclick=()=>{sfx.tap();if(!S.kid)return showPicker();pushNav();showWardrobe()};
   $('#bSound').onclick=()=>{S.sound=!S.sound;save();showHome()};
-  $('#bReset').onclick=()=>{if(confirm('確定要清除所有星星和錯題紀錄嗎？')&&confirm('真的要清除嗎？清除後無法復原。')){S={v:1,stars:{},wrong:[],sound:S.sound,last:null,solved:0,kid:S.kid,wear:{},got:0};save();showHome()}};
+  $('#bReset').onclick=()=>{if(confirm('確定要清除所有星星和錯題紀錄嗎？')&&confirm('真的要清除嗎？清除後無法復原。')){S={v:1,stars:{},wrong:[],sound:S.sound,last:null,solved:0,kid:S.kid,name:S.name,wear:{},got:0};save();showHome()}};
   window.scrollTo(0,0);
   if(!S.kid)showPicker();
+}
+
+const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cleanName=t=>String(t||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,10);
+const myName=()=>S.name?escH(S.name):'';
+function askName(after){
+  if($('.modal'))return;
+  const d=document.createElement('div');d.className='modal';
+  d.innerHTML=`<div class="mbox pick"><h3>✏️ 你的名字</h3><p class="note">寫上自己的名字（最多 10 個字）</p>
+    <input class="nmin" id="nmIn" maxlength="10" autocomplete="off" placeholder="例如：小明" value="${myName()}">
+    <button class="big-btn" id="nmOk">好了</button><button class="big-btn ghost" id="nmNo">取消</button></div>`;
+  document.body.appendChild(d);const i=$('#nmIn');setTimeout(()=>i.focus(),50);
+  const ok=()=>{S.name=cleanName(i.value);save();sfx.ok();d.remove();(after||showHome)()};
+  $('#nmOk').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok()};$('#nmNo').onclick=()=>d.remove();
+}
+
+/* ---------- 備份／還原進度（換手機、重裝 App 也能找回星星和配件） ---------- */
+const enc=o=>'MQ1-'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+function dec64(t){t=(t||'').trim().replace(/\s+/g,'');if(!t.startsWith('MQ1-'))return null;try{return JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))))}catch(e){return null}}
+function showBackup(){
+  if($('.modal'))return;
+  const code=enc({v:1,stars:S.stars,got:S.got,kid:S.kid||null,name:S.name||'',wear:S.wear||{},solved:S.solved||0});
+  const d=document.createElement('div');d.className='modal';
+  d.innerHTML=`<div class="mbox"><h3>💾 備份進度</h3>
+    <p class="note">把這串備份碼存起來（傳給自己、貼到記事本都可以）。換手機或重新安裝 App 後，貼回來就能找回星星和配件。</p>
+    <textarea class="bkcode" id="bkCode" readonly>${code}</textarea>
+    <button class="big-btn" id="bkCopy">複製備份碼</button>
+    <h4>還原進度</h4><textarea class="bkcode" id="bkIn" placeholder="把備份碼貼在這裡"></textarea>
+    <p class="note" id="bkMsg"></p>
+    <button class="big-btn ghost" id="bkRestore">還原</button>
+    <button class="big-btn ghost" id="bkClose">關閉</button></div>`;
+  document.body.appendChild(d);
+  d.onclick=e=>{if(e.target===d)d.remove()};$('#bkClose').onclick=()=>d.remove();
+  $('#bkCopy').onclick=async()=>{const t=$('#bkCode');let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){t.select();try{ok=document.execCommand('copy')}catch(e2){}}
+    $('#bkCopy').textContent=ok?'已複製 ✓':'請長按上面的文字複製'};
+  $('#bkRestore').onclick=()=>{const o=dec64($('#bkIn').value);const m=$('#bkMsg');
+    if(!o||typeof o.stars!=='object'){m.textContent='這不是正確的備份碼，請再貼一次。';return}
+    if(!confirm('要還原這份備份嗎？星星會取兩邊比較多的，配件也會補齊。'))return;
+    Object.keys(o.stars).forEach(k=>{if((o.stars[k]||0)>(S.stars[k]||0))S.stars[k]=o.stars[k]});
+    S.got=Math.min(AV.TOTAL,Math.max(S.got||0,o.got||0,clearedCount()));
+    if(o.kid)S.kid=o.kid;if(o.name)S.name=cleanName(o.name);if(o.wear&&Object.keys(o.wear).length)S.wear=o.wear;S.solved=Math.max(S.solved||0,o.solved||0);
+    save();d.remove();showHome();alert('還原完成！');};
 }
 
 /* ---------- 選角色 ---------- */
@@ -108,9 +160,10 @@ function showPicker(){
   if($('.modal'))return;
   const d=document.createElement('div');d.className='modal';
   d.innerHTML=`<div class="mbox pick"><h3>選一個你的冒險夥伴</h3><p class="note">每過一關，就能拿到一個裝扮的配件！</p>
+    <input class="nmin" id="pkName" maxlength="10" autocomplete="off" placeholder="寫上你的名字" value="${myName()}">
     <div class="kids"><button class="kid" data-k="boy">${AV.svg('boy',{},'av')}<b>男生</b></button><button class="kid" data-k="girl">${AV.svg('girl',{},'av')}<b>女生</b></button></div></div>`;
   document.body.appendChild(d);
-  d.querySelectorAll('.kid').forEach(b=>b.onclick=()=>{sfx.ok();S.kid=b.dataset.k;save();d.remove();showHome()});
+  d.querySelectorAll('.kid').forEach(b=>b.onclick=()=>{sfx.ok();S.kid=b.dataset.k;const n=cleanName($('#pkName').value);if(n)S.name=n;save();d.remove();showHome()});
 }
 
 /* ---------- 換裝 ---------- */
@@ -120,7 +173,8 @@ function showWardrobe(tab){
   app.innerHTML=`<section class="screen">
     <div class="bar"><button class="bar-btn" id="bBack" aria-label="返回">‹</button><div class="grow"><b>👕 換裝</b><small>已收集 ${S.got} / ${AV.TOTAL} 個配件</small></div></div>
     <div class="wpreview">${AV.svg(S.kid,S.wear,'av wav')}
-      <div class="wkid"><button class="tchip ${S.kid==='boy'?'on':''}" data-k="boy">男生</button><button class="tchip ${S.kid==='girl'?'on':''}" data-k="girl">女生</button><button class="tchip" id="bUndress">全部脫掉</button></div></div>
+      <div class="wkid"><button class="tchip ${S.kid==='boy'?'on':''}" data-k="boy">男生</button><button class="tchip ${S.kid==='girl'?'on':''}" data-k="girl">女生</button><button class="tchip" id="bUndress">全部脫掉</button></div>
+      <button class="kname" id="bName">${S.name?`${myName()} ✏️`:'✏️ 寫上你的名字'}</button></div>
     <div class="tchips wtabs">${[['all','全部']].concat(AV.SLOTS).map(([k,n])=>`<button class="tchip ${tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>
     ${S.got?`<div class="wgrid">${list.map(it=>`<button class="witem ${S.wear[it.slot]===it.i?'on':''}" data-i="${it.i}">${AV.svg(S.kid,{[it.slot]:it.i},'av mini')}<span>${it.name}</span></button>`).join('')}</div>`
       :`<div class="empty"><p>還沒有配件喔！<br>去闖關，每過一關就能拿到一個 🎁</p></div>`}
@@ -129,6 +183,7 @@ function showWardrobe(tab){
   $('#bBack').onclick=()=>{history.state&&history.state.mq?history.back():showHome()};
   app.querySelectorAll('.wkid [data-k]').forEach(b=>b.onclick=()=>{S.kid=b.dataset.k;save();showWardrobe(tab)});
   $('#bUndress').onclick=()=>{S.wear={};save();showWardrobe(tab)};
+  $('#bName').onclick=()=>askName(()=>showWardrobe(tab));
   app.querySelectorAll('.wtabs .tchip').forEach(b=>b.onclick=()=>showWardrobe(b.dataset.tab));
   app.querySelectorAll('.witem').forEach(b=>b.onclick=()=>{sfx.tap();const it=AV.item(+b.dataset.i);if(S.wear[it.slot]===it.i)delete S.wear[it.slot];else S.wear[it.slot]=it.i;save();showWardrobe(tab)});
   window.scrollTo(0,0);
@@ -409,10 +464,10 @@ function finish(win){
     title='複習完成！';msg=`這次清掉了 ${p.reviewFixed} 題錯題。`;stars=p.reviewFixed===p.queue.length?3:p.reviewFixed?2:0;
   }else if(p.mode==='boss'){
     stars=win?p.hearts:0;
-    if(win){title=`打敗了 ${w.maps[p.mi].boss}！`;msg=`剩下 ${p.hearts} 顆愛心。`}else{title='差一點點！';msg='愛心用完了，複習一下再來挑戰魔王吧！'}
+    if(win){title=`${S.name?myName()+' ':''}打敗了 ${w.maps[p.mi].boss}！`;msg=`剩下 ${p.hearts} 顆愛心。`}else{title='差一點點！';msg='愛心用完了，複習一下再來挑戰魔王吧！'}
   }else{
     const n=p.total,c=p.first;stars=c===n?3:c>=n-2?2:c>=Math.ceil(n/2)?1:0;
-    title=stars?'過關了！':'再挑戰一次！';msg=`第一次就答對 ${c}/${n} 題。${stars?'':'答對一半以上就能過關。'}`;
+    title=stars?(S.name?`${myName()}，過關了！`:'過關了！'):(S.name?`${myName()}，再挑戰一次！`:'再挑戰一次！');msg=`第一次就答對 ${c}/${n} 題。${stars?'':'答對一半以上就能過關。'}`;
   }
   let gift=null;
   if(p.mode!=='review'&&stars){
@@ -507,7 +562,11 @@ function showInstall(){
   const bi=$('#bDoInstall');if(bi)bi.onclick=async()=>{deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;d.remove()};
 }
 
-if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  const had=!!navigator.serviceWorker.controller;let rl=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&view!=='play'){rl=true;location.reload()}});   // 新版裝好就重新整理（作答中不打斷）
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}));
+}
 
 if(location.hash==='#test')window.__mq={get P(){return P},check,ansText,speechText,render:renderQ};
 showHome();
