@@ -11,6 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
+<script src="avatar.js"></script>
 <title>三上英語練習小幫手</title>
 <meta name="claude:search" content="國小三年級上學期英語練習 App，搭配康軒 Wonder World 1 的單字與句型（非官方）。孩子可以選單元，用單字卡聽發音，玩聽音選圖、拼字、句子排排看和字母大小寫配對，答對拿星星。手機直式、色彩活潑的兒童學習小遊戲。">
 <style>
@@ -36,8 +37,8 @@ header p{margin:0 0 10px;color:var(--mute);font-size:13px}
 .tab.on{border-color:var(--sec);color:var(--sec);font-weight:700}
 </style>
 <header>
-<h1>🌟 三上英語練習小幫手</h1>
-<p>搭配康軒 Wonder World 1 的單字與句型・非官方練習</p>
+<div class="hrow"><div><h1>🌟 三上英語練習小幫手</h1>
+<p>搭配康軒 Wonder World 1 的單字與句型・非官方練習</p></div><button id="me" class="me" aria-label="我的角色"></button></div>
 <div class="row" id="units"></div>
 <div class="row" id="modes"></div>
 <div class="row" id="set" style="align-items:center"></div>
@@ -88,12 +89,32 @@ header p{margin:0 0 10px;color:var(--mute);font-size:13px}
 .mc.good{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}
 .word{font-size:40px;font-weight:800;letter-spacing:4px;margin:6px 0}
 .word b{color:var(--pri)}
+.hrow{display:flex;align-items:center;gap:8px}.hrow>div{flex:1;min-width:0}
+.me{flex:none;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:2px 4px 4px;width:74px;display:flex;flex-direction:column;align-items:center}
+.me svg{width:58px;height:74px}.me span{font-size:11px;color:var(--sec);font-weight:700;white-space:nowrap}
+#ward{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.wbox{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+.whead{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+.wx{background:var(--chip);border-radius:50%;width:36px;height:36px}
+.wbig{text-align:center}.wbig svg{width:150px;height:192px}
+.wname{text-align:center;font-weight:800;font-size:20px}
+.wsex{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.wtip{text-align:center;color:var(--mute);font-size:14px;margin:6px 0 10px}
+.wtip.shake{animation:shake .3s;color:var(--pri)}
+.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.wit{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:4px 2px;display:flex;flex-direction:column;align-items:center}
+.wit svg{width:100%;height:auto;max-height:90px}.wit span{font-size:12px;font-weight:700}
+.wit.on{border-color:var(--sec);box-shadow:0 0 0 2px var(--sec) inset}
+.wit.lock svg{filter:brightness(0);opacity:.18}.wit.lock span{color:var(--mute)}
+.gift{margin:18px auto 0;padding:14px;border:3px dashed var(--pri);border-radius:20px;max-width:300px;animation:pop .5s}
+.gtitle{font-weight:800;color:var(--pri)}.gav svg{width:120px;height:154px}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
 .kk{display:block;font-family:"Lucida Grande","Arial Unicode MS","Charis SIL","Doulos SIL",Arial,sans-serif;color:var(--sec);font-size:15px}
 .kk.big2{font-size:36px;font-weight:700;margin:10px 0}
 .opt.line.kk{font-size:22px;color:var(--ink)}
 </style>
 <section id="stage"></section>
-<p class="note">點任何單字或 🔊 都能聽發音。聽不到聲音時，請把手機靜音鍵關掉、音量調大，再點一次 🔊。<br>版本 v8</p>
+<p class="note">點任何單字或 🔊 都能聽發音。聽不到聲音時，請把手機靜音鍵關掉、音量調大，再點一次 🔊。<br>版本 v9</p>
 </main>
 <script>
 const U=[
@@ -242,7 +263,7 @@ function done(rev){
 }
 function endM(st,txt){
  clearInterval(tmr);save(key(m),st);nav();
- stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了！":st==2?"很不錯！再挑戰一次":"加油！多練習幾次"}</div><div class="zh">${txt}</div><button class="go" id="again">再玩一次</button></div>`;
+ stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了！":st==2?"很不錯！再挑戰一次":"加油！多練習幾次"}</div><div class="zh">${txt}</div><button class="go" id="again">再玩一次</button>${window.AV?AV.gift(st):""}</div>`;
  $("again").onclick=start;
 }
 const NAMES=["Amy","Ben","Tom","Lily","Sam","Kate"];
@@ -284,7 +305,7 @@ function end(){
  if(m=="test")return endT();
  const r=score/qs.length,st=r>=.99?3:r>=.6?2:1;
  save(key(m),st);nav();
- stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了！全部答對":st==2?"很不錯！再挑戰一次":"加油！多練習幾次"}</div><div class="zh">一次就答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再玩一次</button></div>`;
+ stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了！全部答對":st==2?"很不錯！再挑戰一次":"加油！多練習幾次"}</div><div class="zh">一次就答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再玩一次</button>${window.AV?AV.gift(st):""}</div>`;
  $("again").onclick=start;
 }
 const X=[
@@ -324,7 +345,7 @@ function askT(q){
 function endT(){
  const pts=Math.round(score/qs.length*100),st=pts>=90?3:pts>=60?2:1;
  save(u+":test",st);nav();
- stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="score">${pts} 分</div><div class="zh">${U[u].n}・答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再考一次</button></div>`+(wrong.length?`<div class="sec">📌 要再複習的題目</div>`+wrong.map(r=>`<div class="sent">${r}</div>`).join(""):"");
+ stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="score">${pts} 分</div><div class="zh">${U[u].n}・答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再考一次</button>${window.AV?AV.gift(st):""}</div>`+(wrong.length?`<div class="sec">📌 要再複習的題目</div>`+wrong.map(r=>`<div class="sent">${r}</div>`).join(""):"");
  $("again").onclick=start;
 }
 start();
