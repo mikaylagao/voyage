@@ -210,7 +210,14 @@ function showWorld(g){
 /* ---------- 出題 ---------- */
 function gensFor(m,li){if(li===3)return m.gens;const L=m.gens.length;return m.gens.slice(Math.round(li*L/3),Math.round((li+1)*L/3))}
 const MC_RATE=0.25, TF_RATE=0.12;   // 部分填答題改成四選一或判斷對錯
-function makeQ(gens,seen){let q,k=0;do{q=gens[Math.floor(Math.random()*gens.length)]();k++}while(k<12&&seen.has(q.q+(q.fig||'')));seen.add(q.q+(q.fig||''));
+/* 出題：同一種題型不連續出現，一關裡同一種最多出 cap 次 */
+function pickGen(gens,seen){
+  const h=seen.hist||(seen.hist=[]),cnt=seen.cnt||(seen.cnt=new Map()),cap=Math.max(2,Math.ceil(NORMAL_Q/gens.length)+1);
+  let ok=gens.filter(g=>g!==h[h.length-1]&&(cnt.get(g)||0)<cap);
+  if(!ok.length)ok=gens.filter(g=>g!==h[h.length-1]);if(!ok.length)ok=gens;
+  const g=ok[Math.floor(Math.random()*ok.length)];h.push(g);cnt.set(g,(cnt.get(g)||0)+1);return g;
+}
+function makeQ(gens,seen){let q,k=0;const g=pickGen(gens,seen);do{q=g();k++}while(k<12&&seen.has(q.q+(q.fig||'')));seen.add(q.q+(q.fig||''));
   if(q.a.t==='mc')return q;const r=Math.random();
   if(r<TF_RATE){const t=U.toTF(q);if(t!==q)return t}
   return r<TF_RATE+MC_RATE?U.toMC(q):q}
