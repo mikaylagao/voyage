@@ -89,17 +89,21 @@ const KEY="ww1:av";
 function st(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}s=s||{};s.g=s.g||null;s.o=s.o||"casual";s.got=s.got||["casual"];s.pass=s.pass||0;return s}
 function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 const oname=(o,g)=>{const x=OUT.find(y=>y.id==o)||OUT[0];return g=="b"&&x.nb?x.nb:x.n};
-function drawMe(){const s=st(),el=document.getElementById("me");if(!el)return;el.innerHTML=avatar(s.g||"g",s.o)+`<span>${s.g?"換裝 👗":"選角色"}</span>`}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+function name(){return (st().n||"").trim()}
+function drawMe(){const s=st(),el=document.getElementById("me");if(!el)return;el.innerHTML=avatar(s.g||"g",s.o)+`<span>${name()?esc(name()):s.g?"換裝 👗":"選角色"}</span>`}
 function wardrobe(){
  const s=st(),g=s.g||"g",left=OUT.length-s.got.length;
  let ov=document.getElementById("ward");if(!ov){ov=document.createElement("div");ov.id="ward";document.body.appendChild(ov)}
  ov.innerHTML=`<div class="wbox"><div class="whead"><b>我的角色</b><button class="wx" data-w="x">✕</button></div>
- <div class="wbig">${avatar(g,s.o)}</div><div class="wname">${oname(s.o,g)}</div>
+ <div class="wbig">${avatar(g,s.o)}</div><div class="wname">${name()?esc(name())+"・":""}${oname(s.o,g)}</div>
+ <label class="wnm">✏️ 我的名字<input id="wnm" maxlength="12" placeholder="寫上你的名字" value="${esc(s.n||"")}" autocomplete="off"></label>
  <div class="wsex"><button class="tab ${g=="b"?"on":""}" data-g="b">👦 男生</button><button class="tab ${g=="g"?"on":""}" data-g="g">👧 女生</button></div>
  <div class="wtip">${left?`每過一關（一輪拿到 ⭐⭐ 以上）就能得到一套新衣服！還有 ${left} 套等你收集`:"🎉 全部衣服都收集完成了！"}</div>
  <div class="wgrid">`+OUT.map(x=>{const have=s.got.includes(x.id);return `<button class="wit ${have?"":"lock"} ${s.o==x.id?"on":""}" data-o="${x.id}">${avatar(g,x.id)}<span>${have?oname(x.id,g):"🔒 ？？？"}</span></button>`}).join("")+`</div>
  <button class="go" data-w="x" style="width:100%">完成</button></div>`;
  ov.style.display="flex";
+ const inp=ov.querySelector("#wnm");inp.oninput=()=>{const t=st();t.n=inp.value.slice(0,12);s.n=t.n;save(t);drawMe();ov.querySelector(".wname").textContent=(name()?name()+"・":"")+oname(t.o,t.g||"g")};
  ov.onclick=e=>{const b=e.target.closest("button");if(e.target==ov||(b&&b.dataset.w=="x")){if(!s.g){s.g=g;save(s)}ov.style.display="none";drawMe();return}if(!b)return;
   if(b.dataset.g){s.g=b.dataset.g;save(s);wardrobe();drawMe()}
   else if(b.dataset.o&&s.got.includes(b.dataset.o)){s.o=b.dataset.o;if(!s.g)s.g=g;save(s);wardrobe();drawMe()}
@@ -111,9 +115,9 @@ function gift(stars){
  const s=st();s.pass++;const nx=OUT.find(x=>!s.got.includes(x.id));
  if(!nx){save(s);return ""}
  s.got.push(nx.id);save(s);const g=s.g||"g";
- return `<div class="gift"><div class="gtitle">🎁 過關獎勵：得到新衣服！</div><div class="gav">${avatar(g,nx.id)}</div><div class="wname">${oname(nx.id,g)}</div><button class="go" data-wear="${nx.id}">馬上穿上 ✨</button></div>`;
+ return `<div class="gift"><div class="gtitle">🎁 ${name()?esc(name())+" 的":""}過關獎勵：得到新衣服！</div><div class="gav">${avatar(g,nx.id)}</div><div class="wname">${oname(nx.id,g)}</div><button class="go" data-wear="${nx.id}">馬上穿上 ✨</button></div>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wear]");if(!b)return;const s=st();s.o=b.dataset.wear;save(s);drawMe();b.textContent="已經穿上了！";b.disabled=true});
-window.AV={avatar,OUT,wardrobe,gift,drawMe,state:st};
+window.AV={avatar,OUT,wardrobe,gift,drawMe,state:st,name,esc};
 document.addEventListener("DOMContentLoaded",()=>{const el=document.getElementById("me");if(el)el.onclick=wardrobe;drawMe();if(!st().g)wardrobe()});
 })();
