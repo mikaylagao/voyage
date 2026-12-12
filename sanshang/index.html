@@ -96,7 +96,8 @@ header p{margin:0 0 10px;color:var(--mute);font-size:13px}
 .idc{display:flex;align-items:center;gap:6px;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:4px 8px;text-align:left;font-size:14px}.idc .em{font-size:30px}
 .hrow{display:flex;align-items:center;gap:8px}.hrow>div{flex:1;min-width:0}
 .me{flex:none;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:2px 4px 4px;width:74px;display:flex;flex-direction:column;align-items:center}
-.me svg{width:58px;height:74px}.me span{font-size:11px;color:var(--sec);font-weight:700;white-space:nowrap}
+.me svg{width:58px;height:74px}.me span{font-size:11px;color:var(--sec);font-weight:700;white-space:nowrap;max-width:66px;overflow:hidden;text-overflow:ellipsis}
+.wnm{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:700;margin:8px 0}.wnm input{font:inherit;font-size:18px;padding:8px 12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:170px;text-align:center}
 #ward{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .wbox{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
 .whead{display:flex;justify-content:space-between;align-items:center;font-size:18px}
@@ -119,7 +120,7 @@ header p{margin:0 0 10px;color:var(--mute);font-size:13px}
 .opt.line.kk{font-size:22px;color:var(--ink)}
 </style>
 <section id="stage"></section>
-<p class="note">點任何單字或 🔊 都能聽發音。聽不到聲音時，請把手機靜音鍵關掉、音量調大，再點一次 🔊。<br>版本 v11</p>
+<p class="note">點任何單字或 🔊 都能聽發音。聽不到聲音時，請把手機靜音鍵關掉、音量調大，再點一次 🔊。<br>版本 v12</p>
 </main>
 <script>
 const U=[
@@ -269,14 +270,15 @@ function done(rev){
 }
 function endM(st,txt){
  clearInterval(tmr);save(key(m),st);nav();
- stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了！":st==2?"很不錯！再挑戰一次":"加油！多練習幾次"}</div><div class="zh">${txt}</div><button class="go" id="again">再玩一次</button>${window.AV?AV.gift(st):""}</div>`;
+ stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了"+NN()+"！":st==2?"很不錯"+NN()+"！再挑戰一次":"加油"+NN()+"！多練習幾次"}</div><div class="zh">${txt}</div><button class="go" id="again">再玩一次</button>${window.AV?AV.gift(st):""}</div>`;
  $("again").onclick=start;
 }
-const NAMES=["Amy","Ben","Tom","Lily","Sam","Kate"];
+const NAMES=["Amy","Ben","Tom","Lily","Sam","Kate"],NN=()=>window.AV&&AV.name()?"，"+AV.esc(AV.name()):"",MYN=()=>{const n=window.AV?AV.name():"";return /^[A-Za-z][A-Za-z .\-]{0,11}$/.test(n)?n.replace(/\s+/g," "):""};
 function buildQA(){
  const W=shuf(U[u].w).slice(0,5),mk=(p,q,a,ds)=>({p,q,a,o:shuf([a,...shuf(ds.filter(d=>d!=a)).slice(0,2)])});
  const art=w=>w[0]=="Santa Claus"?"It's Santa Claus.":`It's a ${w[0]}.`;
- if(u==0)return shuf(NAMES).slice(0,5).map(n=>mk(`<div class="em">🧒</div><div class="en">${n}</div>`,"What's your name?",`My name is ${n}.`,NAMES.map(x=>`My name is ${x}.`).concat(["I'm nine years old.","It's a robot."])));
+ if(u==0){const me=MYN(),ns=shuf(NAMES.filter(x=>x.toLowerCase()!=me.toLowerCase())),q=n=>mk(`<div class="em">🧒</div><div class="en">${n}</div>`,"What's your name?",`My name is ${n}.`,NAMES.concat(me?[me]:[]).map(x=>`My name is ${x}.`).concat(["I'm nine years old.","It's a robot."]));
+  if(!me)return ns.slice(0,5).map(q);const s=AV.state();return shuf(ns.slice(0,4).map(q)).concat(mk(`<div class="gav">${AV.avatar(s.g||"g",s.o)}</div><div class="zh">這是你自己！</div>`,"What's your name?",`My name is ${me}.`,NAMES.map(x=>`My name is ${x}.`).concat(["I'm nine years old."])))}
  if(u==1)return W.map(w=>mk(`<div class="em">🎂</div><div class="big">${w[2]}</div><div class="zh">${w[1]} 歲</div>`,"How old are you?",`I'm ${w[0]} years old.`,U[1].w.map(v=>`I'm ${v[0]} years old.`).concat(["My name is Amy."])));
  if(u==2)return W.map(w=>{const yes=Math.random()<.5,as=yes?w:shuf(U[2].w.filter(v=>v!=w))[0];return mk(`${pic(w)}<div class="zh">我現在覺得${w[1].replace(/的$/,"")}</div>`,`Are you ${as[0]}?`,yes?"Yes, I am.":"No, I'm not.",["Yes, I am.","No, I'm not.","I'm sorry."])});
  if(u==4)return W.map(w=>mk(pic(w),"What color is it?",`It's ${w[0]}.`,U[4].w.map(v=>`It's ${v[0]}.`).concat(["It's a robot."])));
@@ -311,7 +313,7 @@ function end(){
  if(m=="test")return endT();
  const r=score/qs.length,st=r>=.99?3:r>=.6?2:1;
  save(key(m),st);nav();
- stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了！全部答對":st==2?"很不錯！再挑戰一次":"加油！多練習幾次"}</div><div class="zh">一次就答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再玩一次</button>${window.AV?AV.gift(st):""}</div>`;
+ stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="en">${st==3?"太棒了"+NN()+"！全部答對":st==2?"很不錯"+NN()+"！再挑戰一次":"加油"+NN()+"！多練習幾次"}</div><div class="zh">一次就答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再玩一次</button>${window.AV?AV.gift(st):""}</div>`;
  $("again").onclick=start;
 }
 const X=[
@@ -391,7 +393,7 @@ function askT(q){
 function endT(){
  const pts=Math.round(score/qs.length*100),st=pts>=90?3:pts>=60?2:1;
  save(key(m),st);nav();
- stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="score">${pts} 分</div><div class="zh">${U[u].n}・答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再考一次</button>${window.AV?AV.gift(st):""}</div>`+(wrong.length?`<div class="sec">📌 要再複習的題目</div>`+wrong.map(r=>`<div class="sent">${r}</div>`).join(""):"");
+ stage.innerHTML=`<div class="end"><div class="stars">${"⭐".repeat(st)}</div><div class="score">${pts} 分</div><div class="zh">${NN()?AV.esc(AV.name())+"・":""}${U[u].n}・答對 ${score} / ${qs.length} 題</div><button class="go" id="again">再考一次</button>${window.AV?AV.gift(st):""}</div>`+(wrong.length?`<div class="sec">📌 要再複習的題目</div>`+wrong.map(r=>`<div class="sent">${r}</div>`).join(""):"");
  $("again").onclick=start;
 }
 start();
