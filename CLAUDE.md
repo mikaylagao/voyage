@@ -67,3 +67,5 @@ study.js 新增：lesson（文法重點）/ input（打字作答：填空、翻�
 - 練習模式 M：cards / test / listen / spell / sent / abc ＋ qa 看圖問答（buildQA 依單元句型出題）/ tf 聽聽對不對 / miss 缺字母 / dict 聽寫 / memo 翻翻牌 / hear 聽音找字母 / speed 60 秒快問快答（最佳紀錄 ww1:best:單元）；星星存 key(m)，abc、hear 不分單元
 - 字母發音：不用字母 mp3，speak() 對單一字母用語音念字母名稱 LN（A 用大寫 "A"，其餘如 "bee"）；使用者要求只念名稱，不要加例字
 - KK 音標（使用者指定，三上英語用 KK，不用 IPA）：KK[單字]、KL[字母名稱]，主重音 ˋ、次重音 ˏ；kk 模式 = 單字 6 題（看音標選單字／聽發音選音標）＋字母 4 題（看音標選字母／聽字母選音標，干擾選項 lOpts 優先挑同韻母組 KG）；單字卡、字母配對、聽音找字母也顯示 KK；新增單字要補 KK
+- 角色換裝 sanshang/avatar.js（window.AV）：原創 SVG 小孩 avatar(性別 b/g, 衣服 id)，OUT 12 套（日常裝、公主/王子、小紅帽、騎士、忍者、魔法師、海盜、太空人、恐龍裝、聖誕老人、超級英雄、人魚）；一輪練習 ≥ 2 星算過關，AV.gift(st) 依序送下一套並回傳結果畫面的獎勵區塊；右上角 #me 打開衣櫃 wardrobe()（選男生／女生、換衣服、未解鎖顯示剪影）；存檔 ww1:av {g,o,got,pass}；新增衣服加在 OUT 並在 avatar() 的 switch 畫出來
+- 考卷題型 exQ(kinds,n)（index.html）：依孩子學校考卷的題型出原創題，種類 look 看圖／看中文選字、dlg 看圖完成對話（含 No, I'm not. I'm ___、How old 配 I'm fine. 陷阱）、read 讀句子選圖、id 看學生證、sc 情境用語；依單元 u 取題庫 P[u]。混進既有模式：評量練習 8 題＋4 題考卷題、看圖問答 5＋2 題 dlg、聽音選圖 5＋2 題 read（改成聽句子選圖）；不另設考卷模式
